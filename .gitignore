@@ -1,0 +1,5 @@
+.DS_Store
+Thumbs.db
+*.tmp
+_build_index.py
+_pocketful_tree.html

@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>浪漫圣诞 · 礼物选择</title>
+  <style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #040207; touch-action: none; user-select: none; }
+  #scene { position: fixed; inset: 0; display: block; width: 100%; height: 100%; }
+  .greeting {
+    position: fixed; left: 50%; top: 5vh; right: auto; width: min(92vw, 720px);
+    transform: translateX(-50%); z-index: 2; pointer-events: none; text-align: center;
+    font-family: "Snell Roundhand", "Brush Script MT", "Apple Chancery", "Segoe Script", Georgia, serif;
+    font-style: italic; font-weight: 400; letter-spacing: .04em; line-height: 1.22; word-break: break-word;
+    font-size: clamp(26px, 4.2vw, 52px); color: #fff4fa;
+    text-shadow: 0 0 14px rgba(248, 190, 224, .75), 0 0 34px rgba(244, 162, 210, .38);
+    opacity: 0; transition: opacity 1.4s ease, color .6s ease, text-shadow .6s ease;
+  }
+  .greeting.show { opacity: 1; }
+  .hud {
+    position: fixed; right: 16px; bottom: 16px; z-index: 3; display: flex; gap: 8px;
+    opacity: .42; transition: opacity .25s ease;
+  }
+  .hud:hover, .hud:focus-within { opacity: .96; }
+  .hud button {
+    font: 500 12px/1 system-ui, -apple-system, sans-serif; color: #fff5fa;
+    background: rgba(22, 12, 28, .66); border: 1px solid rgba(255, 215, 235, .24);
+    border-radius: 999px; padding: 7px 13px; cursor: pointer; backdrop-filter: blur(8px);
+  }
+  @media (max-width: 700px) {
+    .greeting { top: 4vh; width: 92vw; font-size: clamp(22px, 6.2vw, 36px); }
+  }
+
+  .hint-enter {
+    position: fixed; left: 50%; bottom: 7vh; transform: translateX(-50%);
+    z-index: 4; font: 500 13px/1.2 system-ui, -apple-system, sans-serif;
+    letter-spacing: .18em; color: rgba(255, 244, 250, .72);
+    background: rgba(22, 12, 28, .45); border: 1px solid rgba(255, 215, 235, .28);
+    border-radius: 999px; padding: 10px 18px; cursor: pointer;
+    backdrop-filter: blur(8px); animation: hintPulse 2.4s ease-in-out infinite;
+  }
+  .hint-enter:hover { color: #fff4fa; border-color: rgba(255, 215, 235, .5); }
+  @keyframes hintPulse { 0%,100%{opacity:.55} 50%{opacity:1} }
+  #transCanvas {
+    position: fixed; inset: 0; z-index: 30;
+    width: 100%; height: 100%; pointer-events: none;
+    opacity: 0;
+  }
+  #transCanvas.is-on { opacity: 1; }
+  #transCanvas.is-fade { opacity: 0; transition: opacity .85s ease; }
+  .veil {
+    position: fixed; inset: 0; z-index: 31; pointer-events: none;
+    background:
+      radial-gradient(circle at 50% 42%,
+        rgba(255, 248, 240, 0.88) 0%,
+        rgba(255, 220, 235, 0.55) 30%,
+        rgba(40, 18, 36, 0.08) 64%,
+        transparent 80%);
+    opacity: 0;
+    transform: scale(0.35);
+    transition: opacity 1.2s ease, transform 2s cubic-bezier(.16,.84,.28,1);
+  }
+  .veil.is-on {
+    opacity: 1;
+    transform: scale(2.6);
+  }
+  .veil.is-fade {
+    opacity: 0 !important;
+    transition: opacity .9s ease !important;
+  }
+  .intro-layer { position: fixed; inset: 0; z-index: 5; }
+  .intro-layer.is-done {
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .55s ease;
+  }
+  .main {
+    position: fixed; inset: 0; z-index: 10;
+    opacity: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(90, 40, 70, 0.28), transparent 55%),
+      linear-gradient(180deg, #06040a 0%, #0e0a12 48%, #120c16 100%);
+    transition: opacity 1.1s ease;
+    font-family: "Snell Roundhand", "Brush Script MT", "Segoe Script", Georgia, serif;
+    color: #fff4fa;
+    overflow: hidden;
+    touch-action: none;
+  }
+  .main.is-visible { opacity: 1; pointer-events: auto; }
+
+  .gift-app {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+  }
+
+  .gift-top {
+    position: relative; z-index: 4;
+    flex: 0 0 auto;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 20px 8px;
+    display: flex; align-items: baseline; justify-content: space-between;
+    pointer-events: none;
+  }
+  .gift-top .label {
+    font-size: clamp(18px, 4.6vw, 24px);
+    font-style: italic;
+    letter-spacing: .04em;
+    color: #fff4fa;
+    text-shadow: 0 0 16px rgba(248, 190, 224, .45);
+  }
+  .gift-top .count {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    letter-spacing: .22em;
+    color: rgba(255, 244, 250, .42);
+  }
+
+  .gift-viewport {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .gift-rail {
+    position: absolute; inset: 0;
+    will-change: transform;
+    transition: transform .72s cubic-bezier(.22, 1, .36, 1);
+  }
+  .gift-rail.is-dragging { transition: none; }
+
+  .gift-card {
+    position: absolute; left: 0; right: 0;
+    display: flex; flex-direction: column;
+    padding: 0 16px;
+    box-sizing: border-box;
+  }
+
+  .media-shell {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    border-radius: 18px;
+    overflow: hidden;
+    background: rgba(255, 244, 250, .03);
+    box-shadow:
+      0 0 0 1px rgba(255, 215, 235, .08),
+      0 24px 60px rgba(0, 0, 0, .35);
+  }
+
+  .media-rail {
+    position: absolute; inset: 0;
+    display: flex;
+    width: 100%;
+    height: 100%;
+    will-change: transform;
+    transition: transform .58s cubic-bezier(.22, 1, .36, 1);
+  }
+  .media-rail.is-dragging { transition: none; }
+
+  .media-shot {
+    position: relative;
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  .media-shot img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+    transform: scale(1.02);
+    filter: saturate(1.05) contrast(1.02);
+    user-select: none;
+    -webkit-user-drag: none;
+    pointer-events: none;
+  }
+  .media-shot::after {
+    content: "";
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(180deg, rgba(8,4,12,.06) 0%, transparent 26%, transparent 58%, rgba(8,4,12,.62) 100%);
+    pointer-events: none;
+  }
+
+  .gift-caption {
+    position: absolute; left: 14px; right: 14px; bottom: 14px;
+    z-index: 2;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 12px;
+    pointer-events: none;
+  }
+  .gift-caption .copy {
+    min-width: 0; flex: 1 1 auto;
+  }
+  .gift-caption .name {
+    font-size: clamp(22px, 5.5vw, 30px);
+    font-style: italic;
+    letter-spacing: .03em;
+    line-height: 1.15;
+    text-shadow: 0 0 18px rgba(248, 190, 224, .4);
+  }
+  .gift-caption .desc {
+    margin-top: 6px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+    letter-spacing: .08em;
+    color: rgba(255, 244, 250, .62);
+    line-height: 1.5;
+  }
+  .btn-pick {
+    pointer-events: auto;
+    flex: 0 0 auto;
+    font: 500 11px/1 system-ui, -apple-system, sans-serif;
+    letter-spacing: .12em;
+    color: #fff4fa;
+    background: rgba(22, 12, 28, .48);
+    border: 1px solid rgba(255, 215, 235, .36);
+    border-radius: 999px;
+    padding: 9px 12px;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 0 16px rgba(248, 190, 224, .12);
+    transition: background .25s ease, border-color .25s ease, color .25s ease, transform .2s ease;
+    white-space: nowrap;
+  }
+  .btn-pick:active { transform: scale(.96); }
+  .btn-pick.is-picked {
+    color: #1a1018;
+    background: rgba(255, 220, 232, .92);
+    border-color: rgba(255, 244, 250, .7);
+    box-shadow: 0 0 18px rgba(248, 190, 224, .35);
+  }
+
+  .pick-toast {
+    position: fixed; left: 50%; bottom: 18%;
+    transform: translate(-50%, 8px);
+    z-index: 40;
+    font: 500 12px/1.4 system-ui, -apple-system, sans-serif;
+    letter-spacing: .08em;
+    color: #fff4fa;
+    background: rgba(22, 12, 28, .72);
+    border: 1px solid rgba(255, 215, 235, .28);
+    border-radius: 999px;
+    padding: 10px 16px;
+    backdrop-filter: blur(12px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .35s ease, transform .35s ease;
+  }
+  .pick-toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  .gift-bottom {
+    position: relative; z-index: 4;
+    flex: 0 0 auto;
+    padding: 14px 20px calc(16px + env(safe-area-inset-bottom, 0px));
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px;
+  }
+
+  .dots-v {
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .dots-v span {
+    width: 4px; height: 4px; border-radius: 50%;
+    background: rgba(255, 244, 250, .22);
+    transition: transform .35s ease, background .35s ease, height .35s ease;
+  }
+  .dots-v span.on {
+    height: 14px; border-radius: 999px;
+    background: rgba(255, 214, 232, .88);
+    box-shadow: 0 0 10px rgba(248, 190, 224, .45);
+  }
+
+  .dots-h {
+    display: flex; gap: 6px; justify-content: center; flex: 1;
+  }
+  .dots-h span {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: rgba(255, 244, 250, .2);
+    transition: transform .3s ease, background .3s ease, width .3s ease;
+  }
+  .dots-h span.on {
+    width: 16px; border-radius: 999px;
+    background: rgba(255, 244, 250, .78);
+  }
+
+  .hint-swipe {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10px;
+    letter-spacing: .16em;
+    color: rgba(255, 244, 250, .32);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  @media (min-width: 768px) {
+    .gift-app { max-width: 430px; margin: 0 auto; }
+    .main::before {
+      content: "";
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,.35) 100%);
+      pointer-events: none;
+    }
+  }
+  </style>
+</head>
+<body>
+<div class="intro-layer" id="intro">
+<canvas id="scene"></canvas>
+<div class="greeting" id="greet">Merry Christmas Miss Han</div>
+<div class="hud">
+  <button id="btnColor" type="button">✦ Pink Gold</button>
+  <button id="btnShot" type="button">📷 Save</button>
+  <button id="btnReplay" type="button">↻ Replay</button>
+</div>
+<button class="hint-enter" id="enterBtn" type="button">轻触屏幕 · 进入礼物屋</button>
+</div>
+<canvas id="transCanvas" aria-hidden="true"></canvas>
+<div class="veil" id="veil" aria-hidden="true"></div>
+<main class="main" id="main">
+  <div class="gift-app">
+    <header class="gift-top">
+      <div class="label">For Miss Han</div>
+      <div class="count" id="giftCount">01 / 05</div>
+    </header>
+    <div class="gift-viewport" id="giftViewport">
+      <div class="gift-rail" id="giftRail"></div>
+    </div>
+    <footer class="gift-bottom">
+      <div class="dots-v" id="dotsV" aria-hidden="true"></div>
+      <div class="dots-h" id="dotsH" aria-hidden="true"></div>
+      <div class="hint-swipe">↑↓ 礼物 · ←→ 图片</div>
+    </footer>
+  </div>
+</main>
+<script>
+(function () {
+  'use strict';
+  const GREETING = "Merry Christmas Miss Han";
+  const isZh = /^zh\b/i.test(navigator.language || '');
+  const greetEl = document.getElementById('greet');
+  greetEl.textContent = GREETING;
+
+  const canvas = document.getElementById('scene');
+  const btnTheme = document.getElementById('btnColor');
+  const btnReplay = document.getElementById('btnReplay');
+  const btnShot = document.getElementById('btnShot');
+  if (btnShot && isZh) btnShot.textContent = '📷 保存';
+  if (btnReplay && isZh) btnReplay.textContent = '↻ 重播';
+
+  const TAU = Math.PI * 2;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const smooth = x => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeInOut = t => { t = clamp(t, 0, 1); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+
+  /* Curated luxury HDR themes (default: Pink & Gold Galaxy — no auto-rainbow strobe) */
+  const THEMES = [
+    {
+      name: isZh ? '✦ 粉金星河' : '✦ Pink Gold',
+      greetColor: '#fff4fa',
+      greetShadow: '0 0 14px rgba(248,190,224,.76), 0 0 34px rgba(244,162,210,.36)',
+      bg: [0.016, 0.008, 0.024],
+      tintA: [1.0, 1.0, 1.0],
+      tintB: [1.0, 1.0, 1.0],
+      hueShift: 0.0
+    },
+    {
+      name: isZh ? '✦ 香槟金辉' : '✦ Champagne',
+      greetColor: '#fff8e7',
+      greetShadow: '0 0 14px rgba(255,214,132,.78), 0 0 34px rgba(255,178,76,.36)',
+      bg: [0.016, 0.012, 0.008],
+      tintA: [1.08, 0.96, 0.72],
+      tintB: [1.05, 0.94, 0.70],
+      hueShift: 1.0
+    },
+    {
+      name: isZh ? '✦ 极光冰蓝' : '✦ Aurora Ice',
+      greetColor: '#eef8ff',
+      greetShadow: '0 0 14px rgba(150,218,255,.78), 0 0 34px rgba(96,170,255,.38)',
+      bg: [0.008, 0.014, 0.028],
+      tintA: [0.68, 0.95, 1.24],
+      tintB: [0.76, 1.02, 1.22],
+      hueShift: 2.0
+    }
+  ];
+  let themeIdx = 0;
+  function applyThemeUI() {
+    const th = THEMES[themeIdx];
+    if (btnTheme) btnTheme.textContent = th.name;
+    greetEl.style.color = th.greetColor;
+    greetEl.style.textShadow = th.greetShadow;
+  }
+  applyThemeUI();
+
+  /* Deterministic fast PRNG for consistent couture tree geometry */
+  class RNG {
+    constructor(seed) { this.s = seed >>> 0; this.spare = null; }
+    rand() {
+      let t = (this.s += 0x6d2b79f5);
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    between(a, b) { return a + (b - a) * this.rand(); }
+    int(n) { return Math.floor(this.rand() * n); }
+    normal(m = 0, sd = 1) {
+      if (this.spare !== null) { const v = this.spare; this.spare = null; return m + v * sd; }
+      const u = Math.max(1e-7, this.rand()), v = this.rand();
+      const mag = Math.sqrt(-2 * Math.log(u));
+      this.spare = mag * Math.sin(TAU * v);
+      return m + mag * Math.cos(TAU * v) * sd;
+    }
+    pick(arr, weights) {
+      if (!weights) return arr[this.int(arr.length)];
+      let r = this.rand();
+      for (let i = 0; i < arr.length; i++) { r -= weights[i]; if (r <= 0) return arr[i]; }
+      return arr[arr.length - 1];
+    }
+  }
+
+  /* Tree geometry helpers (Z-up world space, matching couture galaxy cone) */
+  const BOTTOM = 0.42, HEIGHT = 9.55, BASE_R = 4.15, TURNS = 4.55;
+  function helix(t, phase = 0) {
+    const r = BASE_R * Math.pow(Math.max(0, 1 - t), 0.90);
+    const a = t * TURNS * TAU + phase;
+    const z = BOTTOM + t * (HEIGHT - BOTTOM);
+    return [r, a, z];
+  }
+  function ribbonWidth(t) {
+    const rem = Math.max(0, 1 - t);
+    return Math.min((0.32 + 0.095 * Math.pow(Math.sin(t * TAU * 2.4 + 0.6), 2)) * Math.sqrt(rem), 0.72 * (HEIGHT - BOTTOM) / 0.90 * rem);
+  }
+  function sampleT(rng, lo = 0, hi = 1) {
+    const u = rng.between(lo, hi);
+    return lo + (hi - lo) * Math.pow((u - lo) / Math.max(1e-5, hi - lo), 0.84);
+  }
+  function crownTint(c, t) {
+    const k = smooth((t - 0.80) / 0.18);
+    return [lerp(c[0], 3.35, k * 0.55), lerp(c[1], 2.75, k * 0.55), lerp(c[2], 1.42, k * 0.55)];
+  }
+
+  function buildParticles(scale) {
+    const rng = new RNG(20261225);
+    const data = [];
+    const n = base => Math.max(1, Math.round(base * scale));
+    /* stride = 10 floats: x, y, z, r, g, b, size, phase, kind, extra (h or speed) */
+    const add = (x, y, z, col, size, kind, extra = 0) => {
+      data.push(x, y, z, col[0], col[1], col[2], size, rng.between(0, TAU), kind, extra);
+    };
+
+    const champ = [[2.35, 1.88, 1.05], [2.65, 2.22, 1.38], [1.95, 1.52, 0.84]];
+    const pink = [[2.45, 1.48, 2.02], [2.68, 1.92, 2.26], [2.15, 1.24, 1.76]];
+
+    /* 1. Galaxy ground rings (10 organic wavy concentric rings + spiral arms) */
+    const rings = [2.0, 2.75, 3.6, 4.55, 5.6, 6.75, 8.0, 9.4, 11.0, 12.8];
+    const rW = rings.map(r => Math.pow(r, 0.78)), rSum = rW.reduce((a, b) => a + b, 0);
+    const pickRing = () => { let v = rng.rand() * rSum; for (let i = 0; i < rings.length; i++) { v -= rW[i]; if (v <= 0) return i; } return rings.length - 1; };
+
+    for (let i = 0; i < n(28000); i++) {
+      const ri = pickRing(), base = rings[ri], a = rng.between(0, TAU);
+      let r = base + 0.08 * Math.sin(3 * a + base * 0.8) + 0.04 * Math.sin(7 * a - base) + rng.normal(0, 0.11 + 0.007 * base);
+      let c = ri % 3 === 2 ? rng.pick(pink) : rng.pick(champ, [0.44, 0.30, 0.26]);
+      const broken = 0.28 + 0.72 * Math.pow(0.5 + 0.5 * Math.sin(a * 3 + base * 0.76), 0.65);
+      const inner = clamp((base - 1.0) / 4.2, 0.20, 1.0);
+      const edge = 1 - smooth((r - 9.2) / 5.5);
+      const amt = broken * inner * edge * rng.between(0.42, 1.08);
+      r += 0.09 * Math.pow(Math.max(0, r - 9.5), 2);
+      add(r * Math.cos(a), r * Math.sin(a), rng.normal(0.02, 0.04), [c[0] * amt, c[1] * amt, c[2] * amt], rng.between(0.052, 0.115), 0, 0);
+    }
+    /* 4 Spiral galaxy arms + diffuse stardust disc */
+    for (let i = 0; i < n(14000); i++) {
+      const arm = rng.int(4), r = rng.between(2.2, 14.5);
+      const a = arm * Math.PI * 0.5 + r * 0.34 + rng.normal(0, 0.13);
+      const c = arm === 1 ? rng.pick(pink) : rng.pick(champ);
+      const amt = rng.between(0.22, 0.76) * (1 - smooth((r - 9.2) / 5.5));
+      add(r * Math.cos(a), r * Math.sin(a), rng.normal(0.04, 0.04), [c[0] * amt, c[1] * amt, c[2] * amt], rng.between(0.05, 0.11), 0, 0);
+    }
+    /* Bright golden-pink diamond sparkles scattered on ground */
+    for (let i = 0; i < n(3200); i++) {
+      const r = Math.sqrt(rng.between(5, 196)), a = rng.between(0, TAU);
+      const c = rng.pick([[3.6, 2.9, 1.55], [3.5, 2.1, 2.8], [3.4, 2.75, 1.95]], [0.46, 0.28, 0.26]);
+      const amt = (1 - smooth((r - 9.5) / 5.5)) * rng.between(0.55, 1.05);
+      add(r * Math.cos(a), r * Math.sin(a), rng.between(0.03, 0.12), [c[0] * amt, c[1] * amt, c[2] * amt], rng.between(0.10, 0.22), 6, 0);
+    }
+
+    /* Base warm golden seed glow */
+    add(0, 0, 0.38, [1.25, 0.78, 0.30], 1.55, 7, 0);
+    add(0, 0, 0.42, [2.75, 1.85, 0.88], 0.56, 7, 0);
+
+    /* 2. Main spiral ribbon stardust (kind 1) */
+    for (let i = 0; i < n(28000); i++) {
+      const t = sampleT(rng), [r0, a, z0] = helix(t), w = ribbonWidth(t);
+      const across = rng.between(-1, 1), mer = across * w;
+      const slope = -0.9 * BASE_R / (HEIGHT - BOTTOM) * Math.pow(Math.max(1 - t, 1e-4), -0.10);
+      const r = r0 + mer * slope + rng.normal(0, 0.042 * Math.sqrt(1 - t) + 0.002);
+      const z = z0 + mer + rng.normal(0, 0.022 * Math.sqrt(1 - t) + 0.001);
+      let c = rng.pick([[2.7, 2.32, 2.52], [2.45, 1.90, 2.20], [2.20, 1.30, 1.72], [2.9, 2.68, 2.76]], [0.32, 0.30, 0.18, 0.20]);
+      const fade = (0.20 + 0.80 * Math.pow(Math.max(0, 1 - across * across), 0.7)) * (0.42 + 0.58 * smooth(t / 0.12));
+      c = crownTint([c[0] * fade, c[1] * fade, c[2] * fade], t);
+      add(r * Math.cos(a), r * Math.sin(a), z, c, rng.between(0.058, 0.115), 1, t);
+    }
+
+    /* 3. Crisp bright edge filaments + golden crown flourish (kind 2) */
+    for (let i = 0; i < n(11000); i++) {
+      const t = sampleT(rng), [r0, a, z0] = helix(t), w = ribbonWidth(t);
+      const across = [-0.78, -0.28, 0.30, 0.78][rng.int(4)] + rng.normal(0, 0.10);
+      const r = r0 - across * w * 0.36 + rng.normal(0, 0.022 * Math.sqrt(1 - t) + 0.001);
+      const z = z0 + across * w + rng.normal(0, 0.018 * Math.sqrt(1 - t) + 0.001);
+      let c = rng.pick([[3.2, 2.96, 3.05], [2.9, 2.52, 2.75], [3.35, 2.88, 2.98]]);
+      const fade = 0.42 + 0.58 * smooth(t / 0.12);
+      c = crownTint([c[0] * fade, c[1] * fade, c[2] * fade], t);
+      add(r * Math.cos(a), r * Math.sin(a), z, c, rng.between(0.05, 0.098), 2, t);
+    }
+    /* Golden top double-helix flourish */
+    for (let i = 0; i < n(1500); i++) {
+      const t = sampleT(rng, 0.80, 1.0), [r0, a, z0] = helix(t, Math.PI), w = ribbonWidth(t);
+      const z = z0 + rng.between(-0.45, 0.45) * w, r = r0 + rng.normal(0, 0.015 * Math.sqrt(1 - t));
+      const f = 0.78 * smooth((t - 0.80) / 0.08);
+      const c = rng.pick([[3.5, 2.85, 1.32], [3.7, 2.98, 1.50]]);
+      add(r * Math.cos(a), r * Math.sin(a), z, [c[0] * f, c[1] * f, c[2] * f], rng.between(0.052, 0.095), 2, t);
+    }
+
+    /* 4. Cascading rose-pink veil drapes beneath spiral (kind 3) */
+    for (let i = 0; i < n(12500); i++) {
+      const t = sampleT(rng, 0, 0.94), [r0, a0, z0] = helix(t);
+      const along = Math.pow(rng.rand(), 0.6), drop = (0.28 + 0.44 * (1 - t)) * along;
+      const r = r0 + drop * 0.20 + rng.normal(0, 0.12 * Math.sqrt(1 - t));
+      const a = a0 + rng.normal(0, 0.024), z = z0 - drop + rng.normal(0, 0.10 * Math.sqrt(1 - t));
+      const c = rng.pick([[1.75, 0.82, 1.38], [1.92, 1.04, 1.52], [1.35, 0.82, 1.48]]);
+      const f = rng.between(0.26, 0.72);
+      add(r * Math.cos(a), r * Math.sin(a), z, [c[0] * f, c[1] * f, c[2] * f], rng.between(0.045, 0.10), 3, t);
+    }
+
+    /* 5. Volumetric tree core stardust (kind 4) */
+    for (let i = 0; i < n(14000); i++) {
+      const t = Math.pow(rng.rand(), 1.25) * 0.96, [mr, , z] = helix(t);
+      const a = rng.between(0, TAU), r = mr * Math.sqrt(rng.between(0.04, 1.0));
+      const c = rng.pick([[1.68, 0.90, 1.44], [1.98, 1.10, 1.62], [1.18, 0.82, 1.38]]);
+      const f = rng.between(0.25, 0.72);
+      add(r * Math.cos(a), r * Math.sin(a), z, [c[0] * f, c[1] * f, c[2] * f], rng.between(0.045, 0.10), 4, t);
+    }
+
+    /* 6. Sparkling pearl orbs & crystal flares inside cone (kind 5) */
+    for (let i = 0; i < n(680); i++) {
+      const t = Math.pow(rng.rand(), 1.4) * 0.93, [mr, , z] = helix(t);
+      const a = rng.between(0, TAU), r = mr * Math.sqrt(rng.between(0.08, 0.98));
+      const c = rng.pick([[3.3, 2.9, 3.15], [3.6, 3.25, 3.4], [3.4, 2.2, 2.9], [3.4, 2.75, 1.65]], [0.33, 0.30, 0.27, 0.10]);
+      const sz = rng.rand() < 0.08 ? rng.between(0.36, 0.50) : rng.between(0.18, 0.34);
+      add(r * Math.cos(a), r * Math.sin(a), z, c, sz, 5, t);
+    }
+
+    /* 7. Tree-top SDF 5-point Star (kind 8) */
+    add(0, 0, HEIGHT + 0.40, [1, 1, 1], 1.68, 8, 1.0);
+
+    /* 8. Deep 3D cosmic starfield (kind 9) */
+    for (let i = 0; i < n(7500); i++) {
+      const c = rng.pick([[2.0, 1.62, 0.92], [2.4, 2.05, 1.38], [2.3, 1.35, 1.95]], [0.43, 0.32, 0.25]);
+      const f = rng.between(0.38, 1.15);
+      add(rng.between(-42, 42), rng.between(-42, 42), rng.between(-6, 30), [c[0] * f, c[1] * f, c[2] * f], rng.between(0.09, 0.22), 9, 0);
+    }
+
+    /* 9. Gently falling luminous snow (kind 10) + foreground Bokeh orbs (kind 11) */
+    for (let i = 0; i < n(2200); i++) {
+      const c = rng.pick([[2.75, 2.30, 1.40], [3.0, 2.72, 2.02], [2.85, 1.82, 2.45]], [0.42, 0.32, 0.26]);
+      const f = rng.between(0.55, 1.18);
+      add(rng.between(-18, 18), rng.between(-18, 18), rng.between(-4, 26), [c[0] * f, c[1] * f, c[2] * f], rng.between(0.11, 0.27), 10, rng.between(0.45, 1.15));
+    }
+    for (let i = 0; i < Math.max(24, Math.round(55 * Math.sqrt(scale))); i++) {
+      const c = rng.pick([[0.52, 0.42, 0.20], [0.46, 0.36, 0.22], [0.50, 0.25, 0.40]], [0.42, 0.32, 0.26]);
+      add(rng.between(-15, 15), rng.between(-10, 12), rng.between(-2, 18), c, rng.between(0.55, 1.18), 11, rng.between(0.32, 0.78));
+    }
+    return new Float32Array(data);
+  }
+
+  function buildRibbon() {
+    const samples = 850, v = [], idx = [];
+    for (let track = 0; track < 2; track++) {
+      const base = v.length / 8;
+      for (let i = 0; i < samples; i++) {
+        const t = i / (samples - 1);
+        const [r, a, z] = helix(t, 0.018 * track * (1 - t));
+        const w = ribbonWidth(t) * (track === 0 ? 1.0 : 0.64);
+        const slope = -0.90 * BASE_R / (HEIGHT - BOTTOM) * Math.pow(Math.max(1 - t, 1e-4), -0.10);
+        const col = crownTint(track === 0 ? [1.08, 0.56, 0.82] : [0.68, 0.50, 0.70], t);
+        for (let side = -1; side <= 1; side += 2) {
+          const rr = r + side * w * slope;
+          v.push(rr * Math.cos(a), rr * Math.sin(a), z + side * w, col[0], col[1], col[2], side, t);
+        }
+      }
+      for (let i = 0; i < samples - 1; i++) {
+        const k = base + i * 2;
+        idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3);
+      }
+    }
+    return { v: new Float32Array(v), i: new Uint16Array(idx) };
+  }
+
+  /* GLSL ES 3.00 Shaders */
+  const PARTICLE_VS = `#version 300 es
+precision highp float;
+precision highp int;
+uniform mat4 u_mvp;
+uniform float u_time;
+uniform float u_pixel_scale;
+uniform float u_build;
+uniform float u_ground_fade;
+uniform float u_star_alpha;
+uniform vec3 u_tint;
+in vec3 in_pos;
+in vec3 in_color;
+in float in_size;
+in float in_phase;
+in float in_kind;
+in float in_extra;
+out vec3 v_color;
+out float v_phase;
+out float v_alpha;
+flat out int v_kind;
+
+void main() {
+  int kind = int(in_kind + 0.5);
+  vec3 p = in_pos;
+  float vis = 1.0;
+
+  if (kind == 10 || kind == 11) {
+    p.z = mod(in_pos.z - u_time * in_extra + 34.0, 30.0) - 4.0;
+    p.x += sin(u_time * 0.38 + in_phase) * 0.82;
+    p.y += cos(u_time * 0.27 + in_phase * 0.81) * 0.46;
+  } else if (kind >= 1 && kind <= 5) {
+    if (in_extra > u_build) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      gl_PointSize = 0.0;
+      v_alpha = 0.0;
+      v_kind = kind;
+      v_color = vec3(0.0);
+      v_phase = 0.0;
+      return;
+    }
+    float a = u_time * 0.085;
+    p.xy = mat2(cos(a), -sin(a), sin(a), cos(a)) * p.xy;
+    float taper = clamp((9.55 - p.z) / 2.6, 0.0, 1.0);
+    p.xy += 0.012 * taper * vec2(sin(u_time * 1.2 + in_phase), cos(u_time * 1.1 + in_phase));
+    float lead = max(0.0, 1.0 - abs(u_build - in_extra) * 18.0);
+    vis = smoothstep(0.0, 0.04, u_build - in_extra) + lead * 0.85;
+  } else if (kind == 0 || kind == 6 || kind == 7) {
+    float a = u_time * 0.022;
+    p.xy = mat2(cos(a), -sin(a), sin(a), cos(a)) * p.xy;
+    vis = u_ground_fade;
+  } else if (kind == 8) {
+    vis = u_star_alpha;
+  }
+
+  vec4 clip = u_mvp * vec4(p, 1.0);
+  gl_Position = clip;
+  float sz = in_size * u_pixel_scale / max(clip.w, 0.1);
+  if (kind == 0) sz *= 1.32;
+  if (kind == 1) sz *= 1.12;
+  if (kind == 7) sz *= 1.0 + 0.11 * sin(u_time * 3.4 + in_phase);
+  if (kind == 8) sz *= 1.65 * max(0.2, vis);
+  if (kind == 10) sz *= 1.24;
+  float maxSz = (kind == 8) ? 156.0 : ((kind == 7) ? 92.0 : ((kind == 11) ? 54.0 : ((kind == 5) ? 26.0 : ((kind == 10) ? 16.0 : 12.0))));
+  gl_PointSize = clamp(sz, 1.4, maxSz);
+
+  vec3 col = in_color * (kind == 8 ? vec3(1.0) : u_tint);
+  /* Front/back volumetric shading relative to cone axis */
+  if (kind >= 1 && kind <= 5) {
+    float axis_w = (u_mvp * vec4(0.0, 0.0, p.z, 1.0)).w;
+    float facing = clamp((axis_w - clip.w) / max(length(p.xy), 0.05), -1.0, 1.0);
+    float sideMul = (kind == 4 || kind == 5) ? (0.76 + 0.24 * smoothstep(-0.65, 0.65, facing))
+                                             : (0.46 + 0.54 * smoothstep(-0.65, 0.65, facing));
+    col *= sideMul;
+  }
+  v_color = col;
+  v_phase = in_phase;
+  v_alpha = vis;
+  v_kind = kind;
+}`;
+
+  const PARTICLE_FS = `#version 300 es
+precision highp float;
+precision highp int;
+uniform float u_time;
+uniform float u_density_norm;
+in vec3 v_color;
+in float v_phase;
+in float v_alpha;
+flat in int v_kind;
+out vec4 frag;
+
+float star5_sdf(vec2 p) {
+  const vec2 v[10] = vec2[10](
+    vec2(0.0, 1.0), vec2(0.27038122, 0.37214782), vec2(0.95105652, 0.30901699),
+    vec2(0.43748599, -0.14214782), vec2(0.58778525, -0.80901699), vec2(0.0, -0.46),
+    vec2(-0.58778525, -0.80901699), vec2(-0.43748599, -0.14214782),
+    vec2(-0.95105652, 0.30901699), vec2(-0.27038122, 0.37214782)
+  );
+  p /= 0.83;
+  float d2 = 100.0;
+  bool inside = false;
+  for (int i = 0; i < 10; ++i) {
+    vec2 a = v[i], b = v[(i + 1) % 10], e = b - a, w = p - a;
+    vec2 nr = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
+    d2 = min(d2, dot(nr, nr));
+    if ((a.y > p.y) != (b.y > p.y)) {
+      float cx = a.x + (p.y - a.y) * (b.x - a.x) / (b.y - a.y);
+      if (p.x < cx) inside = !inside;
+    }
+  }
+  return 0.83 * sqrt(d2) * (inside ? -1.0 : 1.0);
+}
+
+void main() {
+  if (v_alpha <= 0.002) discard;
+  vec2 p = gl_PointCoord * 2.0 - 1.0;
+  if (v_kind == 8) {
+    vec2 sp = vec2(p.x, -p.y) * 1.62;
+    float sd = star5_sdf(sp) - 0.006;
+    float aa = max(fwidth(sd), 0.006);
+    float cov = 1.0 - smoothstep(-aa, aa, sd);
+    float center = exp(-dot(sp, sp) * 6.0);
+    vec3 body = mix(vec3(3.55, 2.28, 0.78), vec3(9.4, 8.5, 6.6), center) * cov;
+    float halo = exp(-max(sd, 0.0) * 6.8) * (1.0 - cov) * 0.34;
+    vec3 glow = vec3(1.28, 0.90, 0.44) * halo + vec3(1.0, 0.88, 0.56) * 0.13 * exp(-dot(sp, sp) * 3.0) * (1.0 - cov);
+    glow *= 1.0 - smoothstep(1.30, 1.60, length(sp));
+    float pulse = 0.95 + 0.05 * sin(u_time * 1.8);
+    frag = vec4((body + glow) * pulse * v_alpha, 1.0);
+    return;
+  }
+  float rr = dot(p, p);
+  if (rr > 1.0) discard;
+  float glow = 0.0;
+  if (v_kind == 0) {
+    glow = 0.70 * exp(-rr * 14.0) + 0.014 * exp(-rr * 3.0);
+  } else if (v_kind == 1 || v_kind == 2) {
+    float tw = 0.76 + 0.24 * sin(u_time * 3.4 + v_phase);
+    glow = (0.84 * exp(-rr * 12.5) + 0.045 * exp(-rr * 2.6)) * tw;
+  } else if (v_kind == 3 || v_kind == 4) {
+    glow = 0.58 * exp(-rr * 10.5) + 0.03 * exp(-rr * 2.5);
+  } else if (v_kind == 5) {
+    float tw = 0.65 + 0.35 * sin(u_time * 4.0 + v_phase);
+    float crossRay = exp(-abs(p.x) * 14.0) * exp(-abs(p.y) * 3.2) + exp(-abs(p.y) * 14.0) * exp(-abs(p.x) * 3.2);
+    glow = (0.95 * exp(-rr * 10.0) + 0.20 * exp(-rr * 2.5) + 0.18 * crossRay) * tw;
+  } else if (v_kind == 6 || v_kind == 9) {
+    float tw = 0.62 + 0.38 * sin(u_time * 2.2 + v_phase);
+    glow = (0.80 * exp(-rr * 11.0) + 0.04 * exp(-rr * 2.8)) * tw;
+  } else if (v_kind == 7) {
+    glow = 0.65 * exp(-rr * 4.5) + 0.16 * exp(-rr * 1.6);
+  } else if (v_kind == 10) {
+    glow = 0.75 * exp(-rr * 8.5) + 0.09 * exp(-rr * 2.4);
+  } else if (v_kind == 11) {
+    float disc = 1.0 - smoothstep(0.55, 1.0, sqrt(rr));
+    glow = disc * (0.28 + 0.18 * exp(-rr * 2.2));
+  }
+  frag = vec4(v_color * glow * v_alpha * u_density_norm, 1.0);
+}`;
+
+  const RIBBON_VS = `#version 300 es
+precision highp float;
+uniform mat4 u_mvp;
+uniform float u_time;
+uniform vec3 u_tint;
+in vec3 in_pos;
+in vec3 in_color;
+in float in_edge;
+in float in_progress;
+out vec3 v_color;
+out float v_edge;
+out float v_progress;
+void main() {
+  vec3 p = in_pos;
+  float a = u_time * 0.085;
+  p.xy = mat2(cos(a), -sin(a), sin(a), cos(a)) * p.xy;
+  gl_Position = u_mvp * vec4(p, 1.0);
+  v_color = in_color * u_tint;
+  v_edge = in_edge;
+  v_progress = in_progress;
+}`;
+
+  const RIBBON_FS = `#version 300 es
+precision highp float;
+uniform float u_time;
+uniform float u_build;
+in vec3 v_color;
+in float v_edge;
+in float v_progress;
+out vec4 frag;
+void main() {
+  if (v_progress > u_build) discard;
+  float center = pow(max(0.0, 1.0 - abs(v_edge)), 0.82);
+  float shimmer = 0.84 + 0.16 * sin(v_progress * 190.0 - u_time * 1.7);
+  float ends = smoothstep(0.0, 0.06, v_progress) * (1.0 - smoothstep(0.95, 1.0, v_progress));
+  float lead = 1.0 + 1.4 * max(0.0, 1.0 - abs(u_build - v_progress) * 24.0);
+  frag = vec4(v_color * center * shimmer * ends * lead * 0.24, 1.0);
+}`;
+
+  const QUAD_VS = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 in_pos;
+out vec2 v_uv;
+void main() { v_uv = in_pos * 0.5 + 0.5; gl_Position = vec4(in_pos, 0.0, 1.0); }`;
+
+  const EXTRACT_FS = `#version 300 es
+precision highp float;
+uniform sampler2D u_tex;
+in vec2 v_uv;
+out vec4 frag;
+void main() {
+  vec3 c = texture(u_tex, v_uv).rgb;
+  float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  float k = smoothstep(0.45, 1.35, luma);
+  frag = vec4(c * k, 1.0);
+}`;
+
+  const BLUR_FS = `#version 300 es
+precision highp float;
+uniform sampler2D u_tex;
+uniform vec2 u_step;
+in vec2 v_uv;
+out vec4 frag;
+void main() {
+  vec3 c = texture(u_tex, v_uv).rgb * 0.2270270;
+  c += texture(u_tex, v_uv + u_step * 1.3846154).rgb * 0.3162162;
+  c += texture(u_tex, v_uv - u_step * 1.3846154).rgb * 0.3162162;
+  c += texture(u_tex, v_uv + u_step * 3.2307692).rgb * 0.0702703;
+  c += texture(u_tex, v_uv - u_step * 3.2307692).rgb * 0.0702703;
+  frag = vec4(c, 1.0);
+}`;
+
+  const COMPOSITE_FS = `#version 300 es
+precision highp float;
+uniform sampler2D u_scene;
+uniform sampler2D u_bloom;
+uniform float u_bloom_strength;
+uniform float u_exposure;
+uniform vec3 u_bg;
+in vec2 v_uv;
+out vec4 frag;
+void main() {
+  vec3 hdr = texture(u_scene, v_uv).rgb + texture(u_bloom, v_uv).rgb * u_bloom_strength;
+  vec2 d = v_uv - 0.5;
+  vec3 bg = u_bg * (1.15 - 0.75 * dot(d, d));
+  vec3 col = vec3(1.0) - exp(-max(hdr + bg, vec3(0.0)) * u_exposure);
+  col = pow(max(col, vec3(0.0)), vec3(1.0 / 2.15));
+  frag = vec4(col, 1.0);
+}`;
+
+  /* Minimal 4x4 matrix math */
+  function mat4Mul(a, b) {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+      o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+    }
+    return o;
+  }
+  function perspective(fovDeg, aspect, near, far) {
+    const f = 1 / Math.tan(fovDeg * Math.PI / 360), nf = 1 / (near - far);
+    return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0]);
+  }
+  function lookAt(eye, ctr, up) {
+    let zx = eye[0] - ctr[0], zy = eye[1] - ctr[1], zz = eye[2] - ctr[2];
+    let zl = Math.hypot(zx, zy, zz) || 1; zx /= zl; zy /= zl; zz /= zl;
+    let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+    let xl = Math.hypot(xx, xy, xz) || 1; xx /= xl; xy /= xl; xz /= xl;
+    const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+    return new Float32Array([
+      xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0,
+      -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+      -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+      -(zx * eye[0] + zy * eye[1] + zz * eye[2]), 1
+    ]);
+  }
+
+  /* Camera & interaction state */
+  const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '') || (window.innerWidth < 720);
+  let yaw = 0.0, yawVel = 0.0, pitchOffset = 0.0, userZoom = 1.0;
+  let dragging = false, lastX = 0, lastY = 0, moved = 0, pinchDist = 0;
+  let startTime = performance.now(), wantShot = false;
+
+  function replay() {
+    startTime = performance.now();
+    userZoom = 1.0; pitchOffset = 0.0;
+    greetEl.classList.remove('show');
+  }
+  if (btnTheme) btnTheme.onclick = e => { e.stopPropagation(); themeIdx = (themeIdx + 1) % THEMES.length; applyThemeUI(); };
+  if (btnReplay) btnReplay.onclick = e => { e.stopPropagation(); replay(); };
+  if (btnShot) btnShot.onclick = e => { e.stopPropagation(); wantShot = true; };
+
+  canvas.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; moved = 0; });
+  window.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+    yaw -= dx * 0.0065;
+    yawVel = clamp(-dx * 0.025, -1.6, 1.6);
+    pitchOffset = clamp(pitchOffset + dy * 0.004, -0.35, 0.45);
+  });
+  window.addEventListener('pointerup', () => { dragging = false; });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    userZoom = clamp(userZoom * (e.deltaY > 0 ? 1.07 : 0.93), 0.35, 1.45);
+  }, { passive: false });
+  canvas.addEventListener('touchmove', e => {
+    if (e.touches && e.touches.length === 2) {
+      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      if (pinchDist > 0) userZoom = clamp(userZoom * (pinchDist / d), 0.35, 1.45);
+      pinchDist = d;
+    }
+  }, { passive: true });
+  canvas.addEventListener('touchend', () => { pinchDist = 0; });
+
+  function saveSnapshot() {
+    try {
+      const out = document.createElement('canvas');
+      out.width = canvas.width; out.height = canvas.height;
+      const c2 = out.getContext('2d');
+      c2.drawImage(canvas, 0, 0);
+      const dpr = canvas.width / Math.max(1, window.innerWidth);
+      const rect = greetEl.getBoundingClientRect();
+      const cs = getComputedStyle(greetEl);
+      c2.save();
+      c2.font = (cs.fontStyle || 'italic') + ' ' + (parseFloat(cs.fontSize) * dpr) + 'px ' + cs.fontFamily;
+      c2.fillStyle = THEMES[themeIdx].greetColor;
+      c2.shadowColor = 'rgba(248,190,224,0.85)';
+      c2.shadowBlur = 18 * dpr;
+      c2.textBaseline = 'top';
+      c2.textAlign = 'center';
+      c2.fillText(GREETING, window.innerWidth * 0.5 * dpr, rect.top * dpr);
+      c2.restore();
+      const a = document.createElement('a');
+      a.download = 'christmas-tree.png';
+      a.href = out.toDataURL('image/png');
+      a.click();
+    } catch (e) {}
+  }
+
+  /* Try WebGL2 HDR Bloom pipeline; fall back cleanly to Canvas 2D */
+  let gl = null;
+  try {
+    gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+  } catch (e) {}
+
+  if (gl) {
+    const extFloat = gl.getExtension('EXT_color_buffer_float');
+    const extHalf = gl.getExtension('EXT_color_buffer_half_float');
+    const hasHDR = !!(extFloat || extHalf);
+    const compile = (type, src) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    };
+    const link = (vs, fs) => {
+      const p = gl.createProgram();
+      gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+      gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      return p;
+    };
+
+    const pProg = link(PARTICLE_VS, PARTICLE_FS);
+    const rProg = link(RIBBON_VS, RIBBON_FS);
+    const eProg = link(QUAD_VS, EXTRACT_FS);
+    const bProg = link(QUAD_VS, BLUR_FS);
+    const cProg = link(QUAD_VS, COMPOSITE_FS);
+
+    const scale = isMobile ? 0.38 : 1.0;
+    const pData = buildParticles(scale);
+    const pCount = pData.length / 10;
+    const pVAO = gl.createVertexArray(), pVBO = gl.createBuffer();
+    gl.bindVertexArray(pVAO);
+    gl.bindBuffer(gl.ARRAY_BUFFER, pVBO);
+    gl.bufferData(gl.ARRAY_BUFFER, pData, gl.STATIC_DRAW);
+    const pAttrs = [['in_pos', 3, 0], ['in_color', 3, 3], ['in_size', 1, 6], ['in_phase', 1, 7], ['in_kind', 1, 8], ['in_extra', 1, 9]];
+    for (const [name, sz, off] of pAttrs) {
+      const loc = gl.getAttribLocation(pProg, name);
+      if (loc >= 0) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 40, off * 4); }
+    }
+
+    const rib = buildRibbon();
+    const rVAO = gl.createVertexArray(), rVBO = gl.createBuffer(), rEBO = gl.createBuffer();
+    gl.bindVertexArray(rVAO);
+    gl.bindBuffer(gl.ARRAY_BUFFER, rVBO);
+    gl.bufferData(gl.ARRAY_BUFFER, rib.v, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, rEBO);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, rib.i, gl.STATIC_DRAW);
+    const rAttrs = [['in_pos', 3, 0], ['in_color', 3, 3], ['in_edge', 1, 6], ['in_progress', 1, 7]];
+    for (const [name, sz, off] of rAttrs) {
+      const loc = gl.getAttribLocation(rProg, name);
+      if (loc >= 0) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 32, off * 4); }
+    }
+
+    const qVAO = gl.createVertexArray(), qVBO = gl.createBuffer();
+    gl.bindVertexArray(qVAO);
+    gl.bindBuffer(gl.ARRAY_BUFFER, qVBO);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+    const makeTarget = (w, h) => {
+      const tex = gl.createTexture(), fbo = gl.createFramebuffer();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, hasHDR ? gl.RGBA16F : gl.RGBA8, w, h, 0, gl.RGBA, hasHDR ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      return { tex, fbo, w, h };
+    };
+    const killTarget = t => { if (t) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fbo); } };
+
+    let mainT = null, bloomA = null, bloomB = null, W = 0, H = 0;
+    function resizeGL() {
+      const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2.0);
+      W = Math.max(2, Math.floor(window.innerWidth * dpr));
+      H = Math.max(2, Math.floor(window.innerHeight * dpr));
+      canvas.width = W; canvas.height = H;
+      killTarget(mainT); killTarget(bloomA); killTarget(bloomB);
+      mainT = makeTarget(W, H);
+      const bw = Math.max(2, W >> 1), bh = Math.max(2, H >> 1);
+      bloomA = makeTarget(bw, bh);
+      bloomB = makeTarget(bw, bh);
+    }
+    resizeGL();
+    window.addEventListener('resize', resizeGL);
+
+    const u = (p, name) => gl.getUniformLocation(p, name);
+    const uP = { mvp: u(pProg, 'u_mvp'), time: u(pProg, 'u_time'), ps: u(pProg, 'u_pixel_scale'), build: u(pProg, 'u_build'), gfade: u(pProg, 'u_ground_fade'), sa: u(pProg, 'u_star_alpha'), norm: u(pProg, 'u_density_norm'), tint: u(pProg, 'u_tint') };
+    const uR = { mvp: u(rProg, 'u_mvp'), time: u(rProg, 'u_time'), build: u(rProg, 'u_build'), tint: u(rProg, 'u_tint') };
+    const uE = { tex: u(eProg, 'u_tex') };
+    const uB = { tex: u(bProg, 'u_tex'), step: u(bProg, 'u_step') };
+    const uC = { scene: u(cProg, 'u_scene'), bloom: u(cProg, 'u_bloom'), bs: u(cProg, 'u_bloom_strength'), exp: u(cProg, 'u_exposure'), bg: u(cProg, 'u_bg') };
+
+    let prev = performance.now();
+    function frameGL(now) {
+      const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+      const elapsed = (now - startTime) / 1000;
+
+      /* Opening camera: sync with delayed tree growth after greeting */
+      const aspect = W / H;
+      const wide = aspect > 1.15;
+      const fullDist = wide ? 44.0 : 48.0;
+      let camDist, camElev;
+      const camT = Math.max(0, elapsed - 1.9);
+      if (camT < 1.15) {
+        const k = easeOut(camT / 1.15);
+        camDist = lerp(fullDist * 0.72, fullDist, k);
+        camElev = lerp(0.46, 0.40, k);
+      } else {
+        camDist = fullDist + Math.sin((camT - 1.15) * 0.35) * 0.45;
+        camElev = 0.40;
+      }
+      camDist *= userZoom;
+      camElev = clamp(camElev + pitchOffset, -0.05, 0.85);
+      if (!dragging) { yawVel *= Math.exp(-dt * 3.0); yaw += (0.14 + yawVel) * dt; }
+
+      // 先出祝福文字，稍后再生长圣诞树
+      if (elapsed > 0.35 && !greetEl.classList.contains('show')) greetEl.classList.add('show');
+      const groundFade = smooth((elapsed - 1.85) / 1.1);
+      const buildRaw = clamp((elapsed - 2.15) / 3.4, 0, 1);
+      const buildEased = 1 - Math.pow(1 - buildRaw, 2.15);
+      const starAlpha = smooth((buildEased - 0.88) / 0.12);
+
+      const eye = [
+        Math.cos(yaw) * Math.cos(camElev) * camDist,
+        Math.sin(yaw) * Math.cos(camElev) * camDist,
+        4.2 + Math.sin(camElev) * camDist
+      ];
+      const target = [0.0, 0.0, 4.2];
+      const proj = perspective(wide ? 38 : 46, aspect, 0.2, 140.0);
+      const view = lookAt(eye, target, [0, 0, 1]);
+      const mvp = mat4Mul(proj, view);
+      const pixelScale = H / (2 * Math.tan((wide ? 38 : 46) * Math.PI / 360));
+      const th = THEMES[themeIdx];
+
+      /* Pass 1: Render HDR Particles & Dual Silk Ribbon into mainT */
+      gl.bindFramebuffer(gl.FRAMEBUFFER, mainT.fbo);
+      gl.viewport(0, 0, W, H);
+      gl.clearColor(0, 0, 0, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+
+      gl.useProgram(rProg);
+      gl.uniformMatrix4fv(uR.mvp, false, mvp);
+      gl.uniform1f(uR.time, elapsed);
+      gl.uniform1f(uR.build, buildEased);
+      gl.uniform3fv(uR.tint, th.tintB);
+      gl.bindVertexArray(rVAO);
+      gl.drawElements(gl.TRIANGLES, rib.i.length, gl.UNSIGNED_SHORT, 0);
+
+      gl.useProgram(pProg);
+      gl.uniformMatrix4fv(uP.mvp, false, mvp);
+      gl.uniform1f(uP.time, elapsed);
+      gl.uniform1f(uP.ps, pixelScale);
+      gl.uniform1f(uP.build, buildEased);
+      gl.uniform1f(uP.gfade, groundFade);
+      gl.uniform1f(uP.sa, starAlpha);
+      gl.uniform1f(uP.norm, isMobile ? 1.48 : 0.92);
+      gl.uniform3fv(uP.tint, th.tintA);
+      gl.bindVertexArray(pVAO);
+      gl.drawArrays(gl.POINTS, 0, pCount);
+
+      /* Pass 2: Extract bright HDR highlights */
+      gl.disable(gl.BLEND);
+      gl.bindVertexArray(qVAO);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, bloomA.fbo);
+      gl.viewport(0, 0, bloomA.w, bloomA.h);
+      gl.useProgram(eProg);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, mainT.tex);
+      gl.uniform1i(uE.tex, 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+      /* Pass 3: Multi-radius separable Gaussian Bloom */
+      gl.useProgram(bProg);
+      gl.uniform1i(uB.tex, 0);
+      const radii = [1.2, 2.8];
+      for (let k = 0; k < radii.length; k++) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, bloomB.fbo);
+        gl.bindTexture(gl.TEXTURE_2D, bloomA.tex);
+        gl.uniform2f(uB.step, radii[k] / bloomA.w, 0);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, bloomA.fbo);
+        gl.bindTexture(gl.TEXTURE_2D, bloomB.tex);
+        gl.uniform2f(uB.step, 0, radii[k] / bloomA.h);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+
+      /* Pass 4: Tone-mapped Composite to screen */
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, W, H);
+      gl.useProgram(cProg);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, mainT.tex); gl.uniform1i(uC.scene, 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bloomA.tex); gl.uniform1i(uC.bloom, 1);
+      gl.uniform1f(uC.bs, hasHDR ? 0.56 : 0.72);
+      gl.uniform1f(uC.exp, hasHDR ? 0.92 : 1.15);
+      gl.uniform3fv(uC.bg, th.bg);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+      if (wantShot) { wantShot = false; saveSnapshot(); }
+      requestAnimationFrame(frameGL);
+    }
+    requestAnimationFrame(frameGL);
+    return;
+  }
+
+  /* Fallback Canvas 2D Sprite Renderer (if WebGL2 is unavailable) */
+  const ctx = canvas.getContext('2d');
+  const fbData = buildParticles(0.035);
+  const fbPts = [];
+  for (let i = 0; i < fbData.length; i += 10) {
+    fbPts.push({ x: fbData[i], y: fbData[i + 1], z: fbData[i + 2], r: Math.min(255, fbData[i + 3] * 110), g: Math.min(255, fbData[i + 4] * 110), b: Math.min(255, fbData[i + 5] * 110), s: fbData[i + 6], p: fbData[i + 7], k: Math.round(fbData[i + 8]), e: fbData[i + 9] });
+  }
+  function resize2D() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize2D();
+  window.addEventListener('resize', resize2D);
+  let prev2 = performance.now();
+  function frame2D(now) {
+    const dt = Math.min(0.05, (now - prev2) / 1000); prev2 = now;
+    const elapsed = (now - startTime) / 1000;
+    const W = window.innerWidth, H = window.innerHeight;
+    if (!dragging) yaw += 0.22 * dt;
+    if (elapsed > 0.35 && !greetEl.classList.contains('show')) greetEl.classList.add('show');
+    const buildEased = 1 - Math.pow(1 - clamp((elapsed - 2.15) / 3.2, 0, 1), 2.1);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#050209'; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    const cx = W > H * 1.15 ? W * 0.56 : W * 0.5, cy = H * 0.78, fov = Math.min(W, H) * 0.95 / userZoom;
+    const cyaw = Math.cos(yaw), syaw = Math.sin(yaw);
+    const th = THEMES[themeIdx];
+    for (let i = 0; i < fbPts.length; i++) {
+      const pt = fbPts[i];
+      if (pt.k >= 1 && pt.k <= 5 && pt.e > buildEased) continue;
+      const rx = pt.x * cyaw - pt.y * syaw, ry = pt.x * syaw + pt.y * cyaw;
+      const dz = 19.0 - ry;
+      if (dz < 1.0) continue;
+      const sc = fov / dz;
+      const sx = cx + rx * sc, sy = cy - (pt.z - 0.8) * sc * 0.92 + ry * sc * 0.22;
+      const rad = Math.max(0.7, pt.s * sc * 0.14);
+      ctx.fillStyle = 'rgba(' + Math.round(pt.r * th.tintA[0]) + ',' + Math.round(pt.g * th.tintA[1]) + ',' + Math.round(pt.b * th.tintA[2]) + ',0.78)';
+      ctx.beginPath(); ctx.arc(sx, sy, rad, 0, TAU); ctx.fill();
+    }
+    if (wantShot) { wantShot = false; saveSnapshot(); }
+    requestAnimationFrame(frame2D);
+  }
+  requestAnimationFrame(frame2D);
+})();
+</script>
+
+<script>
+(function () {
+  const intro = document.getElementById('intro');
+  const main = document.getElementById('main');
+  const canvas = document.getElementById('transCanvas');
+  const veil = document.getElementById('veil');
+  const enterBtn = document.getElementById('enterBtn');
+  const hud = document.querySelector('.hud');
+  const greet = document.getElementById('greet');
+  let transitioning = false;
+
+  const COLORS = [
+    [255, 244, 250],
+    [255, 214, 232],
+    [255, 220, 170],
+    [255, 245, 220],
+    [255, 190, 210],
+  ];
+
+  function runStardustBloom(done) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const cx = W * 0.5;
+    const cy = H * 0.38;
+    const count = Math.min(420, Math.floor((W * H) / 2800));
+    const parts = [];
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const speed = 40 + Math.random() * 280;
+      const col = COLORS[(Math.random() * COLORS.length) | 0];
+      parts.push({
+        x: cx + (Math.random() - 0.5) * 24,
+        y: cy + (Math.random() - 0.5) * 24,
+        vx: Math.cos(ang) * speed * (0.35 + Math.random()),
+        vy: Math.sin(ang) * speed * (0.35 + Math.random()) - 30,
+        r: 0.8 + Math.random() * 3.6,
+        life: 0.55 + Math.random() * 0.45,
+        delay: Math.random() * 0.45,
+        spin: (Math.random() - 0.5) * 4,
+        col,
+        trail: Math.random() > 0.72,
+      });
+    }
+
+    // Soft spiral ribbons
+    for (let i = 0; i < 90; i++) {
+      const t = i / 90;
+      const ang = t * Math.PI * 6;
+      const col = COLORS[i % COLORS.length];
+      parts.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(ang) * (80 + t * 220),
+        vy: Math.sin(ang) * (80 + t * 220) - 20,
+        r: 1.2 + (1 - t) * 2.2,
+        life: 0.85,
+        delay: t * 0.55,
+        spin: 2,
+        col,
+        trail: true,
+      });
+    }
+
+    canvas.classList.add('is-on');
+    const start = performance.now();
+    const duration = 2200;
+    let revealed = false;
+    let fadingOut = false;
+
+    function frame(now) {
+      const t = Math.min(1, (now - start) / duration);
+      const ease = 1 - Math.pow(1 - t, 2.4);
+      // 后半段整体压低粒子层透明度，避免压在礼物屋文字上
+      const layerFade = t < 0.55 ? 1 : 1 - ((t - 0.55) / 0.45);
+      ctx.clearRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = Math.max(0, layerFade);
+
+      // Central bloom
+      const bloomR = 40 + ease * Math.max(W, H) * 0.55;
+      const bloomPulse = Math.sin(Math.min(1, t * 1.35) * Math.PI) * layerFade;
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, bloomR);
+      g.addColorStop(0, `rgba(255,248,240,${0.42 * bloomPulse})`);
+      g.addColorStop(0.25, `rgba(255,210,225,${0.2 * bloomPulse})`);
+      g.addColorStop(0.6, `rgba(255,190,150,${0.06 * bloomPulse})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(cx, cy, bloomR, 0, Math.PI * 2);
+      ctx.fill();
+
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+        const local = Math.max(0, Math.min(1, (t - p.delay) / Math.max(0.001, p.life)));
+        if (local <= 0) continue;
+        const fade = Math.sin(local * Math.PI);
+        const x = p.x + p.vx * local;
+        const y = p.y + p.vy * local + local * local * 40;
+        const a = fade * (0.35 + 0.65 * (1 - local * 0.3));
+        const [r, gch, b] = p.col;
+        const rad = p.r * (0.7 + fade * 1.4);
+
+        if (p.trail && local > 0.05) {
+          const px = p.x + p.vx * Math.max(0, local - 0.08);
+          const py = p.y + p.vy * Math.max(0, local - 0.08) + Math.pow(Math.max(0, local - 0.08), 2) * 40;
+          const tg = ctx.createLinearGradient(px, py, x, y);
+          tg.addColorStop(0, `rgba(${r},${gch},${b},0)`);
+          tg.addColorStop(1, `rgba(${r},${gch},${b},${0.22 * a})`);
+          ctx.strokeStyle = tg;
+          ctx.lineWidth = rad * 0.55;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+        }
+
+        const dg = ctx.createRadialGradient(x, y, 0, x, y, rad * 3.2);
+        dg.addColorStop(0, `rgba(${r},${gch},${b},${0.95 * a})`);
+        dg.addColorStop(0.35, `rgba(${r},${gch},${b},${0.35 * a})`);
+        dg.addColorStop(1, `rgba(${r},${gch},${b},0)`);
+        ctx.fillStyle = dg;
+        ctx.beginPath();
+        ctx.arc(x, y, rad * 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.globalAlpha = 1;
+
+      // 先彻底藏起圣诞树，再淡入礼物屋，避免树画面压在文字上
+      if (!revealed && t > 0.38) {
+        revealed = true;
+        intro.classList.add('is-done');
+      }
+      if (!fadingOut && t > 0.52) {
+        fadingOut = true;
+        main.classList.add('is-visible');
+        veil.classList.add('is-fade');
+        canvas.classList.add('is-fade');
+      }
+
+      if (t < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        ctx.clearRect(0, 0, W, H);
+        done();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function enterMain(e) {
+    if (transitioning) return;
+    if (e && e.target && e.target.closest && e.target.closest('.hud')) return;
+    transitioning = true;
+    enterBtn.style.opacity = '0';
+    enterBtn.style.pointerEvents = 'none';
+    if (hud) hud.style.opacity = '0';
+    if (greet) {
+      greet.style.transition = 'opacity .4s ease';
+      greet.style.opacity = '0';
+    }
+
+    veil.classList.add('is-on');
+    runStardustBloom(() => {
+      setTimeout(() => {
+        if (intro && intro.parentNode) intro.remove();
+        if (canvas && canvas.parentNode) canvas.remove();
+        if (veil && veil.parentNode) veil.remove();
+      }, 950);
+    });
+  }
+
+  enterBtn.addEventListener('click', (e) => { e.stopPropagation(); enterMain(e); });
+  let tapX = 0, tapY = 0, tapT = 0;
+  const scene = document.getElementById('scene');
+  scene.addEventListener('pointerdown', (e) => {
+    tapX = e.clientX; tapY = e.clientY; tapT = performance.now();
+  });
+  scene.addEventListener('pointerup', (e) => {
+    const dt = performance.now() - tapT;
+    const dist = Math.hypot(e.clientX - tapX, e.clientY - tapY);
+    if (dt < 280 && dist < 8) enterMain(e);
+  });
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+
+  const GIFTS = [
+    {
+      name: '羽毛球拍',
+      desc: '粉白一拍，陪你把每一次心动打得漂亮',
+      images: ['gift-01-racket.jpg'],
+    },
+    {
+      name: '照片打印机',
+      desc: '心动不用存相册，轻轻一印就能捧在手心',
+      images: ['gift-02-printer.jpg'],
+    },
+    {
+      name: '人体工学椅',
+      desc: '愿你伏案的日子，也被温柔稳稳托住',
+      images: ['gift-03-chair.jpg'],
+    },
+    {
+      name: '护手霜',
+      desc: '偏爱你的手，舍不得让它受一点委屈',
+      images: ['gift-04-cream.jpg'],
+    },
+    {
+      name: '香薰',
+      desc: '一点暖香，像周末清晨，赖着你还不想起床',
+      images: ['gift-05-candle.jpg'],
+    },
+  ];
+
+  const rail = document.getElementById('giftRail');
+  const viewport = document.getElementById('giftViewport');
+  const dotsV = document.getElementById('dotsV');
+  const dotsH = document.getElementById('dotsH');
+  const giftCount = document.getElementById('giftCount');
+  if (!rail || !viewport) return;
+
+  let giftIndex = 0;
+  let imageIndex = GIFTS.map(() => 0);
+  let viewportH = 0;
+  let mediaW = 0;
+
+  // gesture state
+  let active = false;
+  let axis = null; // 'x' | 'y' | null
+  let startX = 0, startY = 0;
+  let dx = 0, dy = 0;
+
+  function pad(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function build() {
+    rail.innerHTML = GIFTS.map((g, gi) => {
+      const shots = g.images.map((src, ii) =>
+        `<div class="media-shot"><img src="${src}" alt="${g.name} ${ii + 1}" loading="${gi === 0 && ii === 0 ? 'eager' : 'lazy'}" decoding="async"></div>`
+      ).join('');
+      return `
+        <section class="gift-card" data-gi="${gi}">
+          <div class="media-shell">
+            <div class="media-rail" data-gi="${gi}">${shots}</div>
+            <div class="gift-caption">
+              <div class="copy">
+                <div class="name">${g.name}</div>
+                <div class="desc">${g.desc}</div>
+              </div>
+              <button class="btn-pick" type="button" data-pick="${gi}">选择这个</button>
+            </div>
+          </div>
+        </section>`;
+    }).join('');
+
+    dotsV.innerHTML = GIFTS.map((_, i) => `<span data-i="${i}"></span>`).join('');
+    rail.querySelectorAll('.btn-pick').forEach((btn) => {
+      btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        pickGift(Number(btn.dataset.pick));
+      });
+    });
+    measure();
+    layoutCards();
+    snapInstant();
+    updateChrome();
+    syncPickButtons();
+  }
+
+  let pickedIndex = -1;
+  let toastTimer = 0;
+
+  function ensureToast() {
+    let el = document.getElementById('pickToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'pickToast';
+      el.className = 'pick-toast';
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function syncPickButtons() {
+    rail.querySelectorAll('.btn-pick').forEach((btn) => {
+      const i = Number(btn.dataset.pick);
+      const on = i === pickedIndex;
+      btn.classList.toggle('is-picked', on);
+      btn.textContent = on ? '已选择' : '选择这个';
+    });
+  }
+
+  function pickGift(i) {
+    if (i < 0 || i >= GIFTS.length) return;
+    const toast = ensureToast();
+    if (pickedIndex === i) {
+      pickedIndex = -1;
+      syncPickButtons();
+      toast.textContent = '已取消选择';
+    } else {
+      pickedIndex = i;
+      syncPickButtons();
+      toast.textContent = `已选择「${GIFTS[i].name}」`;
+    }
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1600);
+  }
+
+  function measure() {
+    viewportH = viewport.clientHeight || window.innerHeight;
+    const shell = rail.querySelector('.media-shell');
+    mediaW = (shell && shell.clientWidth) || viewport.clientWidth || window.innerWidth;
+  }
+
+  function layoutCards() {
+    const cards = rail.querySelectorAll('.gift-card');
+    cards.forEach((card, i) => {
+      card.style.top = (i * viewportH) + 'px';
+      card.style.height = viewportH + 'px';
+    });
+    rail.style.height = (GIFTS.length * viewportH) + 'px';
+  }
+
+  function snapInstant() {
+    rail.classList.add('is-dragging');
+    rail.style.transform = `translate3d(0, ${-giftIndex * viewportH}px, 0)`;
+    GIFTS.forEach((_, i) => {
+      const media = rail.querySelector(`.media-rail[data-gi="${i}"]`);
+      if (!media) return;
+      media.classList.add('is-dragging');
+      media.style.transform = `translate3d(${-imageIndex[i] * mediaW}px, 0, 0)`;
+    });
+    void rail.offsetHeight;
+    requestAnimationFrame(() => {
+      rail.classList.remove('is-dragging');
+      rail.querySelectorAll('.media-rail').forEach((m) => m.classList.remove('is-dragging'));
+    });
+  }
+
+  function applyGift(animate) {
+    if (!animate) rail.classList.add('is-dragging');
+    else rail.classList.remove('is-dragging');
+    rail.style.transform = `translate3d(0, ${-giftIndex * viewportH + (axis === 'y' ? dy : 0)}px, 0)`;
+  }
+
+  function applyImage(gi, animate) {
+    const media = rail.querySelector(`.media-rail[data-gi="${gi}"]`);
+    if (!media) return;
+    if (!animate) media.classList.add('is-dragging');
+    else media.classList.remove('is-dragging');
+    const ix = imageIndex[gi];
+    const offset = axis === 'x' && gi === giftIndex ? dx : 0;
+    media.style.transform = `translate3d(${-ix * mediaW + offset}px, 0, 0)`;
+  }
+
+  function updateChrome() {
+    giftCount.textContent = `${pad(giftIndex + 1)} / ${pad(GIFTS.length)}`;
+    dotsV.querySelectorAll('span').forEach((el, i) => {
+      el.classList.toggle('on', i === giftIndex);
+    });
+    const imgs = GIFTS[giftIndex].images;
+    dotsH.innerHTML = imgs.length > 1
+      ? imgs.map((_, i) => `<span class="${i === imageIndex[giftIndex] ? 'on' : ''}"></span>`).join('')
+      : '';
+    const hint = document.querySelector('.hint-swipe');
+    if (hint) {
+      hint.textContent = imgs.length > 1 ? '↑↓ 礼物 · ←→ 图片' : '↑↓ 滑动切换礼物';
+    }
+  }
+
+  function settleGift() {
+    const threshold = Math.min(80, viewportH * 0.14);
+    let next = giftIndex;
+    if (dy < -threshold && giftIndex < GIFTS.length - 1) next += 1;
+    else if (dy > threshold && giftIndex > 0) next -= 1;
+    giftIndex = next;
+    dy = 0;
+    axis = null;
+    applyGift(true);
+    applyImage(giftIndex, true);
+    updateChrome();
+  }
+
+  function settleImage() {
+    const threshold = Math.min(56, mediaW * 0.14);
+    const max = GIFTS[giftIndex].images.length - 1;
+    let next = imageIndex[giftIndex];
+    if (dx < -threshold && next < max) next += 1;
+    else if (dx > threshold && next > 0) next -= 1;
+    imageIndex[giftIndex] = next;
+    dx = 0;
+    axis = null;
+    applyImage(giftIndex, true);
+    updateChrome();
+  }
+
+  function onDown(e) {
+    if (e.button != null && e.button !== 0) return;
+    active = true;
+    axis = null;
+    startX = e.clientX;
+    startY = e.clientY;
+    dx = dy = 0;
+    rail.classList.add('is-dragging');
+    const media = rail.querySelector(`.media-rail[data-gi="${giftIndex}"]`);
+    if (media) media.classList.add('is-dragging');
+    if (viewport.setPointerCapture) {
+      try { viewport.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+  }
+
+  function onMove(e) {
+    if (!active) return;
+    const x = e.clientX, y = e.clientY;
+    const rawDx = x - startX;
+    const rawDy = y - startY;
+
+    if (!axis) {
+      if (Math.hypot(rawDx, rawDy) < 10) return;
+      axis = Math.abs(rawDy) > Math.abs(rawDx) ? 'y' : 'x';
+    }
+
+    if (axis === 'y') {
+      const atStart = giftIndex === 0 && rawDy > 0;
+      const atEnd = giftIndex === GIFTS.length - 1 && rawDy < 0;
+      dy = (atStart || atEnd) ? rawDy * 0.28 : rawDy;
+      dx = 0;
+      applyGift(false);
+    } else {
+      const max = GIFTS[giftIndex].images.length - 1;
+      const atStart = imageIndex[giftIndex] === 0 && rawDx > 0;
+      const atEnd = imageIndex[giftIndex] === max && rawDx < 0;
+      dx = (atStart || atEnd) ? rawDx * 0.28 : rawDx;
+      dy = 0;
+      applyImage(giftIndex, false);
+    }
+    if (e.cancelable) e.preventDefault();
+  }
+
+  function onUp() {
+    if (!active) return;
+    active = false;
+    if (axis === 'y') settleGift();
+    else if (axis === 'x') settleImage();
+    else {
+      rail.classList.remove('is-dragging');
+      const media = rail.querySelector(`.media-rail[data-gi="${giftIndex}"]`);
+      if (media) media.classList.remove('is-dragging');
+    }
+    dx = dy = 0;
+    axis = null;
+  }
+
+  viewport.addEventListener('pointerdown', onDown);
+  viewport.addEventListener('pointermove', onMove, { passive: false });
+  viewport.addEventListener('pointerup', onUp);
+  viewport.addEventListener('pointercancel', onUp);
+  viewport.addEventListener('pointerleave', (e) => {
+    if (active && e.pointerType === 'mouse') onUp();
+  });
+
+  // keyboard for desktop preview
+  window.addEventListener('keydown', (e) => {
+    if (!document.getElementById('main').classList.contains('is-visible')) return;
+    if (e.key === 'ArrowDown' || e.key === 'j') {
+      if (giftIndex < GIFTS.length - 1) { giftIndex += 1; applyGift(true); updateChrome(); }
+    } else if (e.key === 'ArrowUp' || e.key === 'k') {
+      if (giftIndex > 0) { giftIndex -= 1; applyGift(true); updateChrome(); }
+    } else if (e.key === 'ArrowRight' || e.key === 'l') {
+      const max = GIFTS[giftIndex].images.length - 1;
+      if (imageIndex[giftIndex] < max) { imageIndex[giftIndex] += 1; applyImage(giftIndex, true); updateChrome(); }
+    } else if (e.key === 'ArrowLeft' || e.key === 'h') {
+      if (imageIndex[giftIndex] > 0) { imageIndex[giftIndex] -= 1; applyImage(giftIndex, true); updateChrome(); }
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    measure();
+    layoutCards();
+    snapInstant();
+  });
+
+  build();
+})();
+</script>
+</body>
+</html>
