@@ -4,16 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>浪漫圣诞 · 礼物选择</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=Montserrat:wght@500;600&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500&display=swap" rel="stylesheet">
   <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #040207; touch-action: none; user-select: none; }
   #scene { position: fixed; inset: 0; display: block; width: 100%; height: 100%; }
   .greeting {
-    position: fixed; left: 50%; top: 5vh; right: auto; width: min(92vw, 720px);
+    position: fixed; left: 50%; top: 5vh; right: auto; width: max-content; max-width: 96vw;
     transform: translateX(-50%); z-index: 2; pointer-events: none; text-align: center;
     font-family: "Snell Roundhand", "Brush Script MT", "Apple Chancery", "Segoe Script", Georgia, serif;
-    font-style: italic; font-weight: 400; letter-spacing: .04em; line-height: 1.22; word-break: break-word;
-    font-size: clamp(26px, 4.2vw, 52px); color: #fff4fa;
+    font-style: italic; font-weight: 400; letter-spacing: .04em; line-height: 1.2;
+    white-space: nowrap; word-break: keep-all;
+    font-size: clamp(22px, 4.2vw, 52px); color: #fff4fa;
     text-shadow: 0 0 14px rgba(248, 190, 224, .75), 0 0 34px rgba(244, 162, 210, .38);
     opacity: 0; transition: opacity 1.4s ease, color .6s ease, text-shadow .6s ease;
   }
@@ -29,7 +33,7 @@
     border-radius: 999px; padding: 7px 13px; cursor: pointer; backdrop-filter: blur(8px);
   }
   @media (max-width: 700px) {
-    .greeting { top: 4vh; width: 92vw; font-size: clamp(22px, 6.2vw, 36px); }
+    .greeting { top: 4vh; width: max-content; max-width: 96vw; font-size: clamp(17px, 4.8vw, 26px); }
   }
 
   .hint-enter {
@@ -387,6 +391,316 @@
       pointer-events: none;
     }
   }
+
+  /* =========================================================
+     LUXURY CHRISTMAS VISUAL UPGRADE
+     Keeps the original WebGL tree, gift data and selection flow.
+     ========================================================= */
+  :root {
+    --night: #08060d;
+    --wine: #321a2a;
+    --champagne: #c9a46a;
+    --rose: #e8c5d2;
+    --ivory: #fff4f0;
+    --muted: #b9aab5;
+  }
+  html, body { background: var(--night); }
+  body {
+    background:
+      radial-gradient(ellipse at 50% 12%, rgba(91,48,73,.24), transparent 48%),
+      var(--night);
+  }
+  .greeting {
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-size: clamp(28px, 4.6vw, 58px);
+    letter-spacing: .025em;
+    color: #fff4f0;
+    white-space: nowrap;
+    text-shadow: 0 2px 12px rgba(232,197,210,.35), 0 0 38px rgba(201,164,106,.22);
+  }
+  .greeting::after {
+    content: "A LITTLE MAGIC, JUST FOR YOU";
+    display: none;
+  }
+  @media (max-width: 700px) {
+    .greeting { font-size: clamp(16px, 4.6vw, 24px); letter-spacing: .02em; }
+  }
+  .hud { gap: 9px; opacity: .7; }
+  .hud button, .hint-enter {
+    border-color: rgba(201,164,106,.38);
+    background: rgba(18,12,20,.72);
+    color: #f8e9dc;
+    box-shadow: 0 8px 28px rgba(0,0,0,.18);
+  }
+  .hud button:hover, .hint-enter:hover {
+    border-color: rgba(201,164,106,.8);
+    background: rgba(50,26,42,.88);
+  }
+  .hint-enter {
+    padding: 13px 22px;
+    font-size: 11px;
+    letter-spacing: .2em;
+    box-shadow: 0 0 28px rgba(201,164,106,.1);
+  }
+  .main {
+    background:
+      radial-gradient(ellipse 80% 52% at 50% 12%, rgba(91,48,73,.28), transparent 62%),
+      radial-gradient(ellipse 60% 38% at 50% 100%, rgba(70,36,52,.3), transparent 60%),
+      #08060d;
+    font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  }
+  .starfield .star { background: #f8e9ef; box-shadow: 0 0 7px rgba(232,197,210,.72); }
+  .starfield .star.is-glow {
+    background: #f0d5a7;
+    box-shadow: 0 0 7px rgba(201,164,106,.8), 0 0 18px rgba(201,164,106,.3);
+  }
+  .gift-app { width: 100%; }
+  .gift-top {
+    width: min(100%, 1120px);
+    margin: 0 auto;
+    padding: max(24px, env(safe-area-inset-top)) 26px 14px;
+  }
+  .gift-top .label {
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-size: clamp(23px, 3vw, 34px);
+    font-style: italic;
+    letter-spacing: .03em;
+    color: #fff4f0;
+    text-shadow: 0 0 20px rgba(232,197,210,.2);
+  }
+  .gift-top .label::before {
+    content: "✦  ";
+    color: var(--champagne);
+    font-size: .65em;
+    vertical-align: middle;
+  }
+  .gift-top .count {
+    color: rgba(240,213,167,.75);
+    font-size: 10px;
+    letter-spacing: .28em;
+  }
+  .gift-card { padding: 8px 22px 10px; }
+  .media-shell {
+    border-radius: 24px;
+    background: linear-gradient(135deg, rgba(50,26,42,.62), rgba(12,9,16,.94));
+    box-shadow: 0 0 0 1px rgba(201,164,106,.2), 0 28px 90px rgba(0,0,0,.48);
+  }
+  .media-shot img {
+    filter: saturate(.94) contrast(1.03);
+    transition: transform 1.2s cubic-bezier(.2,.7,.2,1), filter .6s ease;
+  }
+  .gift-card:not(.is-active) .media-shot img { transform: scale(1.01); }
+  .media-shot::after {
+    background:
+      linear-gradient(180deg, rgba(8,6,13,.02) 0%, transparent 35%, rgba(8,6,13,.2) 100%),
+      linear-gradient(90deg, transparent 48%, rgba(8,6,13,.12) 100%);
+  }
+  .gift-caption {
+    left: auto;
+    right: 0;
+    bottom: 0;
+    top: 0;
+    width: min(42%, 430px);
+    padding: clamp(24px, 4vw, 54px);
+    align-items: flex-start;
+    justify-content: center;
+    flex-direction: column;
+    gap: 22px;
+    background: linear-gradient(135deg, rgba(18,12,20,.88), rgba(35,19,31,.78));
+    border-left: 1px solid rgba(201,164,106,.24);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+  .gift-caption .copy { flex: 0 1 auto; }
+  .gift-caption .copy::before {
+    content: "A CHRISTMAS GIFT FOR YOU";
+    display: block;
+    margin-bottom: 18px;
+    color: var(--champagne);
+    font: 600 9px/1.5 "Montserrat", Arial, sans-serif;
+    letter-spacing: .28em;
+  }
+  .gift-caption .name {
+    font-family: "Noto Serif SC", "Songti SC", "SimSun", serif;
+    font-style: normal;
+    font-weight: 500;
+    font-size: clamp(27px, 3.2vw, 42px);
+    letter-spacing: .08em;
+    line-height: 1.35;
+    color: var(--ivory);
+    text-shadow: 0 4px 24px rgba(0,0,0,.28);
+  }
+  .gift-caption .desc {
+    margin-top: 14px;
+    max-width: 29em;
+    font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: clamp(12px, 1.05vw, 14px);
+    line-height: 2;
+    letter-spacing: .04em;
+    color: rgba(255,244,240,.72);
+  }
+  .btn-pick {
+    margin-top: 6px;
+    padding: 14px 22px;
+    color: #21151a;
+    background: linear-gradient(135deg, #f0dcb9, #c9a46a);
+    border: 1px solid rgba(255,242,218,.72);
+    font: 600 11px/1 "Noto Sans SC", sans-serif;
+    letter-spacing: .12em;
+    box-shadow: 0 8px 28px rgba(201,164,106,.2);
+    backdrop-filter: none;
+  }
+  .btn-pick:hover {
+    background: linear-gradient(135deg, #fff0d5, #d9b77e);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 34px rgba(201,164,106,.28);
+  }
+  .btn-pick.is-picked {
+    color: #24151b;
+    background: linear-gradient(135deg, #f4e4c9, #d6b47a);
+    border-color: #fff0d5;
+    box-shadow: 0 0 0 4px rgba(201,164,106,.1), 0 10px 30px rgba(201,164,106,.22);
+  }
+  .gift-bottom {
+    width: min(100%, 1120px);
+    margin: 0 auto;
+    padding: 12px 26px max(22px, env(safe-area-inset-bottom));
+  }
+  .dots-v span.on { background: var(--champagne); box-shadow: 0 0 12px rgba(201,164,106,.5); }
+  .dots-h span.on { background: var(--champagne); }
+  .hint-swipe { color: rgba(240,213,167,.55); letter-spacing: .12em; }
+  .pick-toast {
+    bottom: max(32px, env(safe-area-inset-bottom));
+    color: #fff4f0;
+    background: rgba(35,19,31,.92);
+    border-color: rgba(201,164,106,.42);
+    box-shadow: 0 12px 38px rgba(0,0,0,.35);
+  }
+  .pick-modal { background: rgba(8,6,13,.76); }
+  .pick-modal .panel {
+    border-radius: 24px;
+    border-color: rgba(201,164,106,.38);
+    background: linear-gradient(145deg, rgba(50,26,42,.98), rgba(13,9,16,.98));
+    box-shadow: 0 28px 90px rgba(0,0,0,.55);
+  }
+  .pick-modal .panel h3 { color: #fff4f0; font-family: "Cormorant Garamond", Georgia, serif; }
+  .pick-modal button {
+    background: linear-gradient(135deg, #f0dcb9, #c9a46a);
+    border-color: rgba(255,242,218,.7);
+  }
+  .pick-modal button.ghost { color: #f8e9ef; border-color: rgba(232,197,210,.35); }
+  .gift-finish {
+    position: fixed; inset: 0; z-index: 80;
+    display: grid; place-items: center;
+    padding: 24px;
+    background:
+      radial-gradient(ellipse at 50% 20%, rgba(105,55,79,.34), transparent 55%),
+      rgba(8,6,13,.97);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .55s ease, visibility .55s ease;
+  }
+  .gift-finish.show { opacity: 1; visibility: visible; pointer-events: auto; }
+  .finish-card {
+    position: relative;
+    width: min(560px, 100%);
+    padding: clamp(34px, 7vw, 66px) clamp(24px, 6vw, 56px);
+    text-align: center;
+    border: 1px solid rgba(201,164,106,.48);
+    border-radius: 24px;
+    background:
+      linear-gradient(145deg, rgba(50,26,42,.94), rgba(16,10,19,.98));
+    box-shadow: 0 30px 100px rgba(0,0,0,.5), inset 0 0 60px rgba(201,164,106,.035);
+    animation: finishRise .7s cubic-bezier(.2,.8,.2,1) both;
+  }
+  @keyframes finishRise {
+    from { opacity: 0; transform: translateY(18px) scale(.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .finish-kicker {
+    color: var(--champagne);
+    font: 600 9px/1.7 "Montserrat", Arial, sans-serif;
+    letter-spacing: .32em;
+  }
+  .finish-title {
+    margin-top: 22px;
+    color: var(--ivory);
+    font: italic 400 clamp(34px, 8vw, 54px)/1.1 "Cormorant Garamond", Georgia, serif;
+  }
+  .finish-name {
+    margin-top: 8px;
+    color: var(--rose);
+    font: 400 25px/1.5 "Cormorant Garamond", Georgia, serif;
+    letter-spacing: .08em;
+  }
+  .finish-rule {
+    width: 64px; height: 1px; margin: 26px auto;
+    background: linear-gradient(90deg, transparent, var(--champagne), transparent);
+  }
+  .finish-message {
+    color: rgba(255,244,240,.82);
+    font: 400 14px/2.15 "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    letter-spacing: .08em;
+  }
+  .finish-selected {
+    margin: 22px 0 0;
+    color: var(--champagne);
+    font: 500 12px/1.8 "Noto Sans SC", sans-serif;
+  }
+  .finish-close {
+    margin-top: 30px; padding: 12px 24px;
+    border: 1px solid rgba(201,164,106,.55); border-radius: 999px;
+    color: #f8e9dc; background: transparent; cursor: pointer;
+    font: 500 11px/1 "Noto Sans SC", sans-serif; letter-spacing: .12em;
+  }
+  .finish-trigger {
+    position: fixed; z-index: 15; right: max(24px, calc((100vw - 1120px)/2 + 26px));
+    bottom: max(72px, calc(env(safe-area-inset-bottom) + 64px));
+    padding: 11px 16px; border: 1px solid rgba(201,164,106,.38);
+    border-radius: 999px; color: #f4dfc3;
+    background: rgba(25,15,24,.76); backdrop-filter: blur(12px);
+    font: 500 10px/1 "Noto Sans SC", sans-serif; letter-spacing: .1em;
+    cursor: pointer; opacity: .82; transition: .25s ease;
+  }
+  .finish-trigger:hover { opacity: 1; border-color: var(--champagne); transform: translateY(-2px); }
+  .finish-trigger:disabled { opacity: .35; cursor: not-allowed; transform: none; }
+  @media (min-width: 768px) {
+    .gift-app { max-width: none; margin: 0; }
+    .gift-viewport { width: min(1120px, calc(100vw - 64px)); margin: 0 auto; }
+    .gift-card { padding: 8px 0 10px; }
+    .media-shell { width: 100%; }
+    .gift-bottom { padding-left: 0; padding-right: 0; }
+    .dots-v { flex-direction: row; align-items: center; }
+    .dots-v span.on { width: 18px; height: 4px; }
+  }
+  @media (max-width: 767px) {
+    .gift-top { padding-left: 20px; padding-right: 20px; }
+    .gift-card { padding: 4px 14px 8px; }
+    .media-shell { border-radius: 19px; }
+    .gift-caption {
+      left: 0; right: 0; top: auto; bottom: 0; width: 100%;
+      padding: 26px 20px 22px;
+      gap: 14px;
+      border-left: 0; border-top: 1px solid rgba(201,164,106,.2);
+      background: linear-gradient(180deg, rgba(12,8,14,.12), rgba(12,8,14,.9) 20%, rgba(18,11,18,.96));
+    }
+    .gift-caption .copy::before { margin-bottom: 9px; font-size: 8px; }
+    .gift-caption .name { font-size: clamp(25px, 7vw, 32px); }
+    .gift-caption .desc { margin-top: 7px; font-size: 12px; line-height: 1.75; }
+    .btn-pick { padding: 12px 18px; }
+    .gift-bottom { padding-left: 20px; padding-right: 20px; }
+    .finish-trigger {
+      right: 18px; bottom: max(68px, calc(env(safe-area-inset-bottom) + 62px));
+    }
+  }
+  @media (max-width: 380px) {
+    .gift-caption { padding: 19px 16px 17px; }
+    .gift-caption .desc { font-size: 11px; }
+    .hint-swipe { font-size: 9px; letter-spacing: .05em; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+
   </style>
 </head>
 <body>
@@ -1868,5 +2182,64 @@ void main() {
   build();
 })();
 </script>
+
+<div class="gift-finish" id="giftFinish" role="dialog" aria-modal="true" aria-labelledby="finishTitle">
+  <div class="finish-card">
+    <div class="finish-kicker">✦ A LITTLE CHRISTMAS MAGIC ✦</div>
+    <h2 class="finish-title" id="finishTitle">Merry Christmas</h2>
+    <div class="finish-name">Miss Han</div>
+    <div class="finish-rule"></div>
+    <p class="finish-message">
+      愿这个冬天有温暖相伴，<br>
+      愿每一个小小的愿望都能实现。<br>
+      希望这份特别的礼物，<br>
+      能给你带来一点点惊喜。
+    </p>
+    <p class="finish-selected" id="finishSelected">你选择的礼物：尚未选择</p>
+    <button class="finish-close" id="finishClose" type="button">返回礼物屋</button>
+  </div>
+</div>
+<button class="finish-trigger" id="finishTrigger" type="button" disabled>查看专属祝福 ✦</button>
+
+<script>
+(function () {
+  const trigger = document.getElementById('finishTrigger');
+  const modal = document.getElementById('giftFinish');
+  const close = document.getElementById('finishClose');
+  const selected = document.getElementById('finishSelected');
+  if (!trigger || !modal) return;
+
+  function getPickedGift() {
+    const btn = document.querySelector('.btn-pick.is-picked');
+    if (!btn) return null;
+    const card = btn.closest('.gift-card');
+    const name = card && card.querySelector('.gift-caption .name');
+    return name ? name.textContent.trim() : null;
+  }
+  function sync() {
+    const name = getPickedGift();
+    trigger.disabled = !name;
+    selected.textContent = name ? ('你选择的礼物：' + name) : '你选择的礼物：尚未选择';
+  }
+  const observer = new MutationObserver(sync);
+  observer.observe(document.getElementById('giftRail'), {
+    subtree: true, attributes: true, attributeFilter: ['class']
+  });
+  trigger.addEventListener('click', function () {
+    sync();
+    if (!getPickedGift()) return;
+    modal.classList.add('show');
+  });
+  close.addEventListener('click', function () { modal.classList.remove('show'); });
+  modal.addEventListener('click', function (e) {
+    if (e.target === modal) modal.classList.remove('show');
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') modal.classList.remove('show');
+  });
+  sync();
+})();
+</script>
+
 </body>
 </html>
