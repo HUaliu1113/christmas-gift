@@ -1539,13 +1539,9 @@ void main() {
   let toastTimer = 0;
   let notifying = false;
   const MAIL_TO = ['liujianhua2023@gmail.com', '1369538692@qq.com'];
-  // FormSubmit 激活后的哈希（代替明文邮箱）；邮件里点 Activate Form 后才生效
-  const FORM_SUBMIT_TO = [
-    '170a56e0a07bf43dca4256233224ac94',
-    'liujianhua2023@gmail.com',
-    '1369538692@qq.com',
-  ];
   const SMS_TO = '18873228061';
+  // FormSubmit 激活链接易失效；改用短信为主。若之后拿到 Web3Forms access_key 可填这里实现静默邮件
+  const WEB3FORMS_KEY = '';
 
   function ensureToast() {
     let el = document.getElementById('pickToast');
@@ -1606,36 +1602,27 @@ void main() {
     window.location.href = url;
   }
 
-  // 尽力自动发邮件（FormSubmit 需先点邮件里的 Activate Form）
-  function tryAutoEmails(payload, msg) {
-    const data = {
-      _subject: msg.title,
-      _template: 'table',
-      _captcha: 'false',
-      _honey: '',
-      来自: '圣诞礼物屋',
-      动作: payload.action,
-      礼物: payload.gift || '',
-      介绍: payload.desc || '',
-      时间: new Date().toLocaleString('zh-CN', { hour12: false }),
-    };
-    const tasks = FORM_SUBMIT_TO.map(function (target) {
-      const p1 = fetch('https://formsubmit.co/ajax/' + encodeURIComponent(target), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify(data),
-      }).then(function (r) { if (!r.ok) throw new Error('fail'); });
-      const body = new URLSearchParams();
-      Object.keys(data).forEach(function (k) { body.append(k, data[k]); });
-      const p2 = fetch('https://formsubmit.co/' + encodeURIComponent(target), {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: body,
-      });
-      return Promise.any([p1, p2]).catch(function () { return null; });
-    });
-    return Promise.all(tasks);
+  function tryAutoEmail(payload, msg) {
+    if (!WEB3FORMS_KEY) return Promise.resolve(null);
+    return fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        access_key: WEB3FORMS_KEY,
+        subject: msg.title,
+        from_name: '圣诞礼物屋',
+        动作: payload.action,
+        礼物: payload.gift || '',
+        介绍: payload.desc || '',
+        时间: new Date().toLocaleString('zh-CN', { hour12: false }),
+        message: msg.text,
+      }),
+    }).then(function (r) { return r.json().catch(function () { return null; }); })
+      .catch(function () { return null; });
+  }
+
+  function isMobile() {
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
   }
 
   function ensurePickModal() {
@@ -1647,10 +1634,10 @@ void main() {
     el.innerHTML = '' +
       '<div class="panel">' +
       '<h3 id="pickModalTitle">已选择</h3>' +
-      '<p id="pickModalDesc">请选一种方式通知他（推荐短信，最稳）</p>' +
+      '<p id="pickModalDesc">请点下方按钮，用短信告诉他你选了什么（打开后点发送即可）</p>' +
       '<div class="actions">' +
-      '<button type="button" id="pickSmsBtn">发送短信通知</button>' +
-      '<button type="button" id="pickMailBtn">发送邮件通知</button>' +
+      '<button type="button" id="pickSmsBtn">发送短信通知他</button>' +
+      '<button type="button" id="pickMailBtn">改用邮件通知</button>' +
       '<button type="button" id="pickCopyBtn">复制结果</button>' +
       '<button type="button" class="ghost" id="pickCloseBtn">关闭</button>' +
       '</div></div>';
@@ -1685,7 +1672,7 @@ void main() {
     const el = ensurePickModal();
     document.getElementById('pickModalTitle').textContent = '已选择「' + giftName + '」';
     document.getElementById('pickModalDesc').textContent =
-      '已尝试发往两个邮箱。若没收到，请点「发送短信通知」（打开短信后点发送即可）。';
+      '请点「发送短信通知他」→ 打开短信后点发送。这样最稳，他立刻能收到。';
     el.dataset.copyText = msg.shortText;
     el.dataset.smsText = msg.shortText;
     el.dataset.mailSubject = msg.title;
@@ -1702,7 +1689,7 @@ void main() {
       const payload = { action: '取消选择', gift: GIFTS[i].name, desc: GIFTS[i].desc };
       const msg = buildNotifyText(payload);
       showToast('已取消选择', 1800);
-      tryAutoEmails(payload, msg);
+      tryAutoEmail(payload, msg);
       return;
     }
 
@@ -1714,7 +1701,11 @@ void main() {
     const msg = buildNotifyText(payload);
     showToast('已选择「' + GIFTS[i].name + '」', 1600);
     showPickModal(GIFTS[i].name, msg);
-    tryAutoEmails(payload, msg).finally(function () {
+    // 手机上直接调起短信（用户手势内），她只需再点发送
+    if (isMobile()) {
+      setTimeout(function () { openSms(msg.shortText); }, 350);
+    }
+    tryAutoEmail(payload, msg).finally(function () {
       notifying = false;
       syncPickButtons();
     });
