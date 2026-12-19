@@ -1487,7 +1487,8 @@ void main() {
   let pickedIndex = -1;
   let toastTimer = 0;
   let notifying = false;
-  const NOTIFY_EMAIL = '1369538692@qq.com';
+  // 即时推送频道（比邮箱更稳）；接收页：listen.html
+  const NTFY_TOPIC = 'han-xmas-gift-hualiu-2026';
 
   function ensureToast() {
     let el = document.getElementById('pickToast');
@@ -1518,23 +1519,21 @@ void main() {
     });
   }
 
-  function notifyEmail(payload) {
-    return fetch('https://formsubmit.co/ajax/' + encodeURIComponent(NOTIFY_EMAIL), {
+  function notifyChoice(payload) {
+    const when = new Date().toLocaleString('zh-CN', { hour12: false });
+    const title = payload.action === '取消选择'
+      ? 'Miss Han 取消了选择'
+      : ('Miss Han 选择了：' + payload.gift);
+    const body = payload.action + '「' + (payload.gift || '') + '」\n' + (payload.desc || '') + '\n时间：' + when;
+    return fetch('https://ntfy.sh/' + encodeURIComponent(NTFY_TOPIC), {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
+        'Title': title,
+        'Priority': 'high',
+        'Tags': 'gift,christmas_tree',
+        'Content-Type': 'text/plain; charset=utf-8',
       },
-      body: JSON.stringify({
-        _subject: payload.subject,
-        _template: 'table',
-        _captcha: 'false',
-        来自: '圣诞礼物屋',
-        动作: payload.action,
-        礼物: payload.gift || '无',
-        介绍: payload.desc || '',
-        时间: new Date().toLocaleString('zh-CN', { hour12: false }),
-      }),
+      body: body,
     }).then(function (res) {
       if (!res.ok) throw new Error('notify failed');
       return res.json().catch(function () { return {}; });
@@ -1547,18 +1546,17 @@ void main() {
     if (pickedIndex === i) {
       pickedIndex = -1;
       syncPickButtons();
-      showToast('已取消选择');
+      showToast('已取消选择，正在通知…', 4000);
       notifying = true;
       syncPickButtons();
-      notifyEmail({
-        subject: 'Miss Han 取消了礼物选择',
+      notifyChoice({
         action: '取消选择',
         gift: GIFTS[i].name,
         desc: GIFTS[i].desc,
       }).then(function () {
-        showToast('已通知对方：取消选择', 2200);
+        showToast('已通知：取消选择', 2200);
       }).catch(function () {
-        showToast('已取消，但邮件通知失败', 2200);
+        showToast('已取消，但通知失败', 2200);
       }).finally(function () {
         notifying = false;
         syncPickButtons();
@@ -1571,15 +1569,14 @@ void main() {
     showToast('正在通知对方…', 4000);
     notifying = true;
     syncPickButtons();
-    notifyEmail({
-      subject: 'Miss Han 选择了礼物：' + GIFTS[i].name,
+    notifyChoice({
       action: '确认选择',
       gift: GIFTS[i].name,
       desc: GIFTS[i].desc,
     }).then(function () {
-      showToast('已选择「' + GIFTS[i].name + '」，已发邮件通知', 2400);
+      showToast('已选择「' + GIFTS[i].name + '」，已通知对方', 2400);
     }).catch(function () {
-      showToast('已选择「' + GIFTS[i].name + '」，邮件发送失败', 2400);
+      showToast('已选择「' + GIFTS[i].name + '」，通知失败', 2400);
     }).finally(function () {
       notifying = false;
       syncPickButtons();

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>礼物选择通知</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%;
+      background: linear-gradient(180deg, #06040a 0%, #120c16 100%);
+      color: #fff4fa;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .wrap {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: calc(20px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));
+    }
+    h1 {
+      font-family: Georgia, "Segoe Script", serif;
+      font-style: italic;
+      font-weight: 400;
+      font-size: 28px;
+      letter-spacing: .04em;
+      text-shadow: 0 0 16px rgba(248, 190, 224, .45);
+    }
+    .sub {
+      margin-top: 8px;
+      font-size: 13px;
+      letter-spacing: .06em;
+      color: rgba(255, 244, 250, .55);
+      line-height: 1.6;
+    }
+    .status {
+      margin-top: 18px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 215, 235, .24);
+      background: rgba(22, 12, 28, .5);
+      font-size: 12px;
+      letter-spacing: .08em;
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #7dffb3;
+      box-shadow: 0 0 10px rgba(125, 255, 179, .7);
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+    .dot.off { background: #ff8e8e; box-shadow: 0 0 10px rgba(255, 142, 142, .55); animation: none; }
+    @keyframes pulse {
+      0%, 100% { opacity: .55; transform: scale(.9); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+    .list {
+      margin-top: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card {
+      border-radius: 16px;
+      border: 1px solid rgba(255, 215, 235, .16);
+      background: rgba(255, 244, 250, .04);
+      padding: 14px 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, .22);
+    }
+    .card .time {
+      font-size: 11px;
+      letter-spacing: .1em;
+      color: rgba(255, 244, 250, .4);
+    }
+    .card .title {
+      margin-top: 6px;
+      font-size: 16px;
+      letter-spacing: .04em;
+    }
+    .card .body {
+      margin-top: 8px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: rgba(255, 244, 250, .72);
+      white-space: pre-wrap;
+    }
+    .empty {
+      margin-top: 40px;
+      text-align: center;
+      color: rgba(255, 244, 250, .38);
+      font-size: 13px;
+      letter-spacing: .08em;
+      line-height: 1.8;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>礼物选择通知</h1>
+    <p class="sub">保持这个页面打开。她一点「选择这个」，这里会马上出现结果。</p>
+    <div class="status"><span class="dot" id="dot"></span><span id="stateText">正在连接…</span></div>
+    <div class="list" id="list"></div>
+    <div class="empty" id="empty">还没有新通知<br>可以先自己在礼物屋点一次测试</div>
+  </div>
+  <script>
+    (function () {
+      const TOPIC = 'han-xmas-gift-hualiu-2026';
+      const list = document.getElementById('list');
+      const empty = document.getElementById('empty');
+      const dot = document.getElementById('dot');
+      const stateText = document.getElementById('stateText');
+      const seen = new Set();
+
+      function addCard(msg) {
+        if (!msg || !msg.id || seen.has(msg.id)) return;
+        seen.add(msg.id);
+        empty.style.display = 'none';
+        const card = document.createElement('div');
+        card.className = 'card';
+        const t = new Date((msg.time || Date.now() / 1000) * 1000);
+        card.innerHTML =
+          '<div class="time">' + t.toLocaleString('zh-CN', { hour12: false }) + '</div>' +
+          '<div class="title">' + (msg.title || '新通知') + '</div>' +
+          '<div class="body">' + (msg.message || '') + '</div>';
+        list.insertBefore(card, list.firstChild);
+        try {
+          if (navigator.vibrate) navigator.vibrate(80);
+        } catch (e) {}
+      }
+
+      function connect() {
+        stateText.textContent = '正在连接…';
+        dot.classList.remove('off');
+        const es = new EventSource('https://ntfy.sh/' + encodeURIComponent(TOPIC) + '/sse');
+        es.onopen = function () {
+          stateText.textContent = '已在线，等待她选择';
+          dot.classList.remove('off');
+        };
+        es.onerror = function () {
+          stateText.textContent = '连接中断，正在重试…';
+          dot.classList.add('off');
+        };
+        es.onmessage = function (ev) {
+          try {
+            addCard(JSON.parse(ev.data));
+          } catch (e) {}
+        };
+      }
+
+      // load recent history
+      fetch('https://ntfy.sh/' + encodeURIComponent(TOPIC) + '/json?poll=1&since=2h')
+        .then(function (r) { return r.text(); })
+        .then(function (text) {
+          text.split('\n').forEach(function (line) {
+            if (!line.trim()) return;
+            try { addCard(JSON.parse(line)); } catch (e) {}
+          });
+        })
+        .catch(function () {})
+        .finally(connect);
+    })();
+  </script>
+</body>
+</html>
