@@ -254,6 +254,57 @@
     transform: translate(-50%, 0);
   }
 
+  .pick-modal {
+    position: fixed; inset: 0; z-index: 60;
+    display: grid; place-items: center;
+    padding: 24px;
+    background: rgba(6, 4, 10, .62);
+    backdrop-filter: blur(10px);
+    opacity: 0; pointer-events: none;
+    transition: opacity .3s ease;
+  }
+  .pick-modal.show { opacity: 1; pointer-events: auto; }
+  .pick-modal .panel {
+    width: min(920px, 100%);
+    border-radius: 18px;
+    border: 1px solid rgba(255, 215, 235, .22);
+    background: linear-gradient(180deg, rgba(36, 22, 40, .96), rgba(18, 12, 22, .96));
+    box-shadow: 0 20px 50px rgba(0,0,0,.4);
+    padding: 22px 18px 16px;
+    text-align: center;
+  }
+  .pick-modal .panel h3 {
+    font-family: Georgia, "Segoe Script", serif;
+    font-style: italic; font-weight: 400;
+    font-size: 24px;
+    text-shadow: 0 0 14px rgba(248,190,224,.4);
+  }
+  .pick-modal .panel p {
+    margin-top: 10px;
+    font-size: 13px;
+    letter-spacing: .06em;
+    color: rgba(255,244,250,.66);
+    line-height: 1.7;
+  }
+  .pick-modal .actions {
+    margin-top: 18px;
+    display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+  }
+  .pick-modal button {
+    font: 500 12px/1 system-ui, -apple-system, sans-serif;
+    letter-spacing: .1em;
+    border-radius: 999px;
+    padding: 11px 16px;
+    cursor: pointer;
+    border: 1px solid rgba(255, 215, 235, .34);
+    background: rgba(255, 220, 232, .92);
+    color: #1a1018;
+  }
+  .pick-modal button.ghost {
+    background: transparent;
+    color: #fff4fa;
+  }
+
   .gift-bottom {
     position: relative; z-index: 4;
     flex: 0 0 auto;
@@ -1519,25 +1570,109 @@ void main() {
     });
   }
 
-  function notifyChoice(payload) {
+  function buildNotifyText(payload) {
     const when = new Date().toLocaleString('zh-CN', { hour12: false });
     const title = payload.action === '取消选择'
       ? 'Miss Han 取消了选择'
       : ('Miss Han 选择了：' + payload.gift);
-    const body = payload.action + '「' + (payload.gift || '') + '」\n' + (payload.desc || '') + '\n时间：' + when;
-    return fetch('https://ntfy.sh/' + encodeURIComponent(NTFY_TOPIC), {
-      method: 'POST',
-      headers: {
-        'Title': title,
-        'Priority': 'high',
-        'Tags': 'gift,christmas_tree',
-        'Content-Type': 'text/plain; charset=utf-8',
-      },
-      body: body,
-    }).then(function (res) {
-      if (!res.ok) throw new Error('notify failed');
-      return res.json().catch(function () { return {}; });
+    return title + '\n' + payload.action + '「' + (payload.gift || '') + '」\n' + (payload.desc || '') + '\n时间：' + when;
+  }
+
+  function notifyChoice(payload) {
+    const text = buildNotifyText(payload);
+
+    function postPlain(url) {
+      return fetch(url, { method: 'POST', body: text }).then(function (res) {
+        if (!res.ok) throw new Error('notify failed');
+        return res;
+      });
+    }
+
+    function getPublish(url) {
+      return fetch(url + '/publish?message=' + encodeURIComponent(text), {
+        method: 'GET',
+        mode: 'cors',
+      }).then(function (res) {
+        if (!res.ok) throw new Error('notify get failed');
+        return res;
+      });
+    }
+
+    // 图片信标兜底：不依赖 CORS 响应
+    function beacon(url) {
+      return new Promise(function (resolve, reject) {
+        const img = new Image();
+        let done = false;
+        const timer = setTimeout(function () {
+          if (done) return;
+          done = true;
+          resolve({ beacon: true });
+        }, 1800);
+        img.onload = img.onerror = function () {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          resolve({ beacon: true });
+        };
+        img.src = url + '/publish?message=' + encodeURIComponent(text) + '&x=' + Date.now();
+      });
+    }
+
+    const endpoints = [
+      'https://ntfy.sh/' + encodeURIComponent(NTFY_TOPIC),
+      'https://ntfy.envs.net/' + encodeURIComponent(NTFY_TOPIC),
+    ];
+
+    return postPlain(endpoints[0])
+      .catch(function () { return getPublish(endpoints[0]); })
+      .catch(function () { return postPlain(endpoints[1]); })
+      .catch(function () { return getPublish(endpoints[1]); })
+      .catch(function () { return beacon(endpoints[0]); });
+  }
+
+  function ensurePickModal() {
+    let el = document.getElementById('pickModal');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'pickModal';
+    el.className = 'pick-modal';
+    el.innerHTML = '' +
+      '<div class="panel">' +
+      '<h3 id="pickModalTitle">已选择</h3>' +
+      '<p id="pickModalDesc"></p>' +
+      '<div class="actions">' +
+      '<button type="button" id="pickCopyBtn">复制结果，微信发给他</button>' +
+      '<button type="button" class="ghost" id="pickCloseBtn">关闭</button>' +
+      '</div></div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', function (e) {
+      if (e.target === el) el.classList.remove('show');
     });
+    document.getElementById('pickCloseBtn').addEventListener('click', function () {
+      el.classList.remove('show');
+    });
+    document.getElementById('pickCopyBtn').addEventListener('click', function () {
+      const text = el.dataset.copyText || '';
+      function ok() { showToast('已复制，去微信发给他吧', 2200); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(ok).catch(function () {
+          window.prompt('请手动复制：', text);
+        });
+      } else {
+        window.prompt('请手动复制：', text);
+      }
+    });
+    return el;
+  }
+
+  function showPickModal(giftName, copyText, notified) {
+    const el = ensurePickModal();
+    document.getElementById('pickModalTitle').textContent = '已选择「' + giftName + '」';
+    document.getElementById('pickModalDesc').textContent = notified
+      ? '已尝试通知对方。为保万全，也可点下面按钮复制结果，微信发给他。'
+      : '自动通知失败了。请点下面按钮复制结果，微信发给他。';
+    el.dataset.copyText = copyText;
+    el.classList.add('show');
   }
 
   function pickGift(i) {
@@ -1549,14 +1684,11 @@ void main() {
       showToast('已取消选择，正在通知…', 4000);
       notifying = true;
       syncPickButtons();
-      notifyChoice({
-        action: '取消选择',
-        gift: GIFTS[i].name,
-        desc: GIFTS[i].desc,
-      }).then(function () {
+      const payload = { action: '取消选择', gift: GIFTS[i].name, desc: GIFTS[i].desc };
+      notifyChoice(payload).then(function () {
         showToast('已通知：取消选择', 2200);
       }).catch(function () {
-        showToast('已取消，但通知失败', 2200);
+        showToast('已取消。可复制「我取消了选择」发给他', 2600);
       }).finally(function () {
         notifying = false;
         syncPickButtons();
@@ -1569,14 +1701,14 @@ void main() {
     showToast('正在通知对方…', 4000);
     notifying = true;
     syncPickButtons();
-    notifyChoice({
-      action: '确认选择',
-      gift: GIFTS[i].name,
-      desc: GIFTS[i].desc,
-    }).then(function () {
-      showToast('已选择「' + GIFTS[i].name + '」，已通知对方', 2400);
+    const payload = { action: '确认选择', gift: GIFTS[i].name, desc: GIFTS[i].desc };
+    const copyText = '我在礼物屋选择了「' + GIFTS[i].name + '」💗';
+    notifyChoice(payload).then(function () {
+      showToast('已选择「' + GIFTS[i].name + '」', 1800);
+      showPickModal(GIFTS[i].name, copyText, true);
     }).catch(function () {
-      showToast('已选择「' + GIFTS[i].name + '」，通知失败', 2400);
+      showToast('自动通知失败，请复制发给他', 2200);
+      showPickModal(GIFTS[i].name, copyText, false);
     }).finally(function () {
       notifying = false;
       syncPickButtons();
