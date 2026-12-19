@@ -175,14 +175,24 @@
     min-height: 0;
     border-radius: 18px;
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
     background: rgba(18, 12, 22, .72);
     box-shadow:
       0 0 0 1px rgba(255, 215, 235, .08),
       0 24px 60px rgba(0, 0, 0, .35);
   }
 
+  .media-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
   .media-rail {
-    position: absolute; inset: 0;
+    position: absolute;
+    inset: 0;
     display: flex;
     width: 100%;
     height: 100%;
@@ -200,6 +210,8 @@
   }
   .media-shot img {
     width: 100%; height: 100%;
+    box-sizing: border-box;
+    padding: 5% 6%;
     object-fit: contain;
     object-position: center;
     display: block;
@@ -209,19 +221,15 @@
     -webkit-user-drag: none;
     pointer-events: none;
   }
-  .media-shot::after {
-    content: "";
-    position: absolute; inset: 0;
-    background:
-      linear-gradient(180deg, rgba(8,4,12,.06) 0%, transparent 26%, transparent 58%, rgba(8,4,12,.62) 100%);
-    pointer-events: none;
-  }
+  .media-shot::after { content: none; display: none; }
 
   .gift-caption {
-    position: absolute; left: 14px; right: 14px; bottom: 14px;
+    position: relative;
     z-index: 2;
+    flex: 0 0 auto;
     display: flex; align-items: flex-end; justify-content: space-between;
     gap: 12px;
+    padding: 14px 16px 16px;
     pointer-events: none;
   }
   .gift-caption .copy {
@@ -413,6 +421,7 @@
   }
   .greeting {
     font-family: "Cormorant Garamond", Georgia, serif;
+    font-style: italic;
     font-size: clamp(28px, 4.6vw, 58px);
     letter-spacing: .025em;
     color: #fff4f0;
@@ -462,9 +471,10 @@
     padding: max(24px, env(safe-area-inset-top)) 26px 14px;
   }
   .gift-top .label {
-    font-family: "Cormorant Garamond", Georgia, serif;
+    font-family: "Cormorant Garamond", Georgia, "Segoe Script", serif;
     font-size: clamp(23px, 3vw, 34px);
     font-style: italic;
+    font-weight: 400;
     letter-spacing: .03em;
     color: #fff4f0;
     text-shadow: 0 0 20px rgba(232,197,210,.2);
@@ -488,35 +498,31 @@
   }
   .media-shot {
     background:
-      radial-gradient(ellipse at 50% 45%, rgba(80, 40, 62, .35), transparent 65%),
+      radial-gradient(ellipse at 50% 45%, rgba(80, 40, 62, .28), transparent 65%),
       rgba(12, 8, 16, .9);
   }
   .media-shot img {
     object-fit: contain;
     object-position: center;
+    padding: 4% 5%;
     transform: none;
     filter: saturate(.98) contrast(1.02);
     transition: filter .6s ease;
   }
   .gift-card:not(.is-active) .media-shot img { transform: none; }
-  .media-shot::after {
-    background:
-      linear-gradient(180deg, rgba(8,6,13,.02) 0%, transparent 35%, rgba(8,6,13,.2) 100%),
-      linear-gradient(90deg, transparent 48%, rgba(8,6,13,.12) 100%);
-  }
+  .media-shot::after { display: none; }
   .gift-caption {
-    left: auto;
-    right: 0;
-    bottom: 0;
-    top: 0;
-    width: min(42%, 430px);
-    padding: clamp(24px, 4vw, 54px);
+    position: relative;
+    left: auto; right: auto; top: auto; bottom: auto;
+    width: 100%;
+    padding: clamp(18px, 3vw, 28px) clamp(18px, 3vw, 32px);
     align-items: flex-start;
     justify-content: center;
     flex-direction: column;
-    gap: 22px;
-    background: linear-gradient(135deg, rgba(18,12,20,.88), rgba(35,19,31,.78));
-    border-left: 1px solid rgba(201,164,106,.24);
+    gap: 16px;
+    background: linear-gradient(180deg, rgba(18,12,20,.92), rgba(35,19,31,.96));
+    border-left: 0;
+    border-top: 1px solid rgba(201,164,106,.22);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
   }
@@ -531,9 +537,9 @@
   }
   .gift-caption .name {
     font-family: "Noto Serif SC", "Songti SC", "SimSun", serif;
-    font-style: normal;
+    font-style: italic;
     font-weight: 500;
-    font-size: clamp(27px, 3.2vw, 42px);
+    font-size: clamp(24px, 2.8vw, 36px);
     letter-spacing: .08em;
     line-height: 1.35;
     color: var(--ivory);
@@ -677,7 +683,27 @@
     .gift-app { max-width: none; margin: 0; }
     .gift-viewport { width: min(1120px, calc(100vw - 64px)); margin: 0 auto; }
     .gift-card { padding: 8px 0 10px; }
-    .media-shell { width: 100%; }
+    .media-shell {
+      width: 100%;
+      flex-direction: row;
+      align-items: stretch;
+    }
+    .media-stage {
+      flex: 1 1 62%;
+      width: auto;
+      height: 100%;
+    }
+    .gift-caption {
+      flex: 0 0 min(38%, 400px);
+      width: min(38%, 400px);
+      max-width: 400px;
+      height: auto;
+      border-top: 0;
+      border-left: 1px solid rgba(201,164,106,.24);
+      padding: clamp(24px, 4vw, 48px) clamp(20px, 3vw, 36px);
+      gap: 22px;
+      background: linear-gradient(135deg, rgba(18,12,20,.94), rgba(35,19,31,.9));
+    }
     .gift-bottom { padding-left: 0; padding-right: 0; }
     .dots-v { flex-direction: row; align-items: center; }
     .dots-v span.on { width: 18px; height: 4px; }
@@ -685,16 +711,18 @@
   @media (max-width: 767px) {
     .gift-top { padding-left: 20px; padding-right: 20px; }
     .gift-card { padding: 4px 14px 8px; }
-    .media-shell { border-radius: 19px; }
+    .media-shell { border-radius: 19px; flex-direction: column; }
+    .media-stage { flex: 1 1 auto; width: 100%; min-height: 0; }
     .gift-caption {
-      left: 0; right: 0; top: auto; bottom: 0; width: 100%;
-      padding: 26px 20px 22px;
-      gap: 14px;
-      border-left: 0; border-top: 1px solid rgba(201,164,106,.2);
-      background: linear-gradient(180deg, rgba(12,8,14,.12), rgba(12,8,14,.9) 20%, rgba(18,11,18,.96));
+      width: 100%;
+      padding: 18px 18px 16px;
+      gap: 12px;
+      border-left: 0;
+      border-top: 1px solid rgba(201,164,106,.2);
+      background: linear-gradient(180deg, rgba(18,11,18,.94), rgba(18,11,18,.98));
     }
     .gift-caption .copy::before { margin-bottom: 9px; font-size: 8px; }
-    .gift-caption .name { font-size: clamp(25px, 7vw, 32px); }
+    .gift-caption .name { font-size: clamp(22px, 6vw, 28px); font-style: italic; }
     .gift-caption .desc { margin-top: 7px; font-size: 12px; line-height: 1.75; }
     .btn-pick { padding: 12px 18px; }
     .gift-bottom { padding-left: 20px; padding-right: 20px; }
@@ -1887,7 +1915,9 @@ void main() {
       return `
         <section class="gift-card" data-gi="${gi}">
           <div class="media-shell">
-            <div class="media-rail" data-gi="${gi}">${shots}</div>
+            <div class="media-stage">
+              <div class="media-rail" data-gi="${gi}">${shots}</div>
+            </div>
             <div class="gift-caption">
               <div class="copy">
                 <div class="name">${g.name}</div>
@@ -2017,8 +2047,12 @@ void main() {
 
   function measure() {
     viewportH = viewport.clientHeight || window.innerHeight;
-    const shell = rail.querySelector('.media-shell');
-    mediaW = (shell && shell.clientWidth) || viewport.clientWidth || window.innerWidth;
+    const stage = rail.querySelector('.media-stage');
+    const media = rail.querySelector('.media-rail');
+    mediaW = (stage && stage.clientWidth)
+      || (media && media.clientWidth)
+      || viewport.clientWidth
+      || window.innerWidth;
   }
 
   function layoutCards() {
