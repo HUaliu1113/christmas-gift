@@ -14,9 +14,8 @@
   .greeting {
     position: fixed; left: 50%; top: 5vh; right: auto; width: max-content; max-width: 96vw;
     transform: translateX(-50%); z-index: 2; pointer-events: none; text-align: center;
-    font-family: "Segoe Script", "Brush Script MT", "Apple Chancery", "Snell Roundhand", "Comic Sans MS", cursive;
-    font-style: italic; font-weight: 400; font-synthesis: style;
-    letter-spacing: .04em; line-height: 1.2;
+    font-family: "Snell Roundhand", "Brush Script MT", "Apple Chancery", "Segoe Script", Georgia, serif;
+    font-style: italic; font-weight: 400; letter-spacing: .04em; line-height: 1.2;
     white-space: nowrap; word-break: keep-all;
     font-size: clamp(22px, 4.2vw, 52px); color: #fff4fa;
     text-shadow: 0 0 14px rgba(248, 190, 224, .75), 0 0 34px rgba(244, 162, 210, .38);
@@ -421,10 +420,9 @@
       var(--night);
   }
   .greeting {
-    font-family: "Segoe Script", "Brush Script MT", "Apple Chancery", "Snell Roundhand", "Cormorant Garamond", cursive !important;
-    font-style: italic !important;
-    font-weight: 400 !important;
-    font-synthesis: style;
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-style: italic;
+    font-weight: 400;
     font-size: clamp(28px, 4.6vw, 58px);
     letter-spacing: .025em;
     color: #fff4f0;
@@ -477,7 +475,7 @@
     padding: max(24px, env(safe-area-inset-top)) 26px 14px;
   }
   .gift-top .label {
-    font-family: "Segoe Script", "Brush Script MT", "Apple Chancery", "Cormorant Garamond", cursive;
+    font-family: "Cormorant Garamond", Georgia, serif;
     font-size: clamp(23px, 3vw, 34px);
     font-style: italic;
     font-weight: 400;
@@ -841,9 +839,6 @@
     if (btnTheme) btnTheme.textContent = th.name;
     greetEl.style.color = th.greetColor;
     greetEl.style.textShadow = th.greetShadow;
-    greetEl.style.fontStyle = 'italic';
-    greetEl.style.fontFamily = '"Segoe Script","Brush Script MT","Apple Chancery","Snell Roundhand",cursive';
-    greetEl.style.fontWeight = '400';
   }
   applyThemeUI();
 
