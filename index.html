@@ -152,6 +152,7 @@
     position: relative;
     flex: 1 1 auto;
     min-height: 0;
+    width: 100%;
     overflow: hidden;
   }
 
@@ -392,13 +393,8 @@
   }
 
   @media (min-width: 768px) {
-    .gift-app { max-width: 430px; margin: 0 auto; }
-    .main::before {
-      content: "";
-      position: absolute; inset: 0; z-index: 0;
-      background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,.35) 100%);
-      pointer-events: none;
-    }
+    .gift-app { max-width: none; width: 100%; margin: 0; }
+    .main::before { display: none; }
   }
 
   /* =========================================================
@@ -468,11 +464,11 @@
     background: #f0d5a7;
     box-shadow: 0 0 7px rgba(201,164,106,.8), 0 0 18px rgba(201,164,106,.3);
   }
-  .gift-app { width: 100%; }
+  .gift-app { width: 100%; max-width: none; }
   .gift-top {
-    width: min(100%, 1120px);
-    margin: 0 auto;
-    padding: max(24px, env(safe-area-inset-top)) 26px 14px;
+    width: 100%;
+    margin: 0;
+    padding: max(20px, env(safe-area-inset-top)) clamp(16px, 3vw, 40px) 12px;
   }
   .gift-top .label {
     font-family: "Cormorant Garamond", Georgia, serif;
@@ -494,7 +490,7 @@
     font-size: 10px;
     letter-spacing: .28em;
   }
-  .gift-card { padding: 8px 22px 10px; }
+  .gift-card { padding: 8px clamp(12px, 2.5vw, 36px) 10px; }
   .media-shell {
     border-radius: 24px;
     background: linear-gradient(135deg, rgba(50,26,42,.55), rgba(12,9,16,.96));
@@ -581,9 +577,9 @@
     box-shadow: 0 0 0 4px rgba(232, 160, 190, .14), 0 10px 30px rgba(232, 140, 180, .26);
   }
   .gift-bottom {
-    width: min(100%, 1120px);
-    margin: 0 auto;
-    padding: 12px 26px max(22px, env(safe-area-inset-bottom));
+    width: 100%;
+    margin: 0;
+    padding: 12px clamp(16px, 3vw, 40px) max(18px, env(safe-area-inset-bottom));
   }
   .dots-v span.on { background: var(--champagne); box-shadow: 0 0 12px rgba(201,164,106,.5); }
   .dots-h span.on { background: var(--champagne); }
@@ -609,104 +605,24 @@
     color: #2a1520;
   }
   .pick-modal button.ghost { color: #f8e9ef; border-color: rgba(232,197,210,.35); background: transparent; }
-  .gift-finish {
-    position: fixed; inset: 0; z-index: 80;
-    display: grid; place-items: center;
-    padding: 24px;
-    background:
-      radial-gradient(ellipse at 50% 20%, rgba(105,55,79,.34), transparent 55%),
-      rgba(8,6,13,.97);
-    opacity: 0; visibility: hidden; pointer-events: none;
-    transition: opacity .55s ease, visibility .55s ease;
-  }
-  .gift-finish.show { opacity: 1; visibility: visible; pointer-events: auto; }
-  .finish-card {
-    position: relative;
-    width: min(560px, 100%);
-    padding: clamp(34px, 7vw, 66px) clamp(24px, 6vw, 56px);
-    text-align: center;
-    border: 1px solid rgba(201,164,106,.48);
-    border-radius: 24px;
-    background:
-      linear-gradient(145deg, rgba(50,26,42,.94), rgba(16,10,19,.98));
-    box-shadow: 0 30px 100px rgba(0,0,0,.5), inset 0 0 60px rgba(201,164,106,.035);
-    animation: finishRise .7s cubic-bezier(.2,.8,.2,1) both;
-  }
-  @keyframes finishRise {
-    from { opacity: 0; transform: translateY(18px) scale(.97); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-  }
-  .finish-kicker {
-    color: var(--champagne);
-    font: 600 9px/1.7 "Montserrat", Arial, sans-serif;
-    letter-spacing: .32em;
-  }
-  .finish-title {
-    margin-top: 22px;
-    color: var(--ivory);
-    font: italic 400 clamp(34px, 8vw, 54px)/1.1 "Cormorant Garamond", Georgia, serif;
-  }
-  .finish-name {
-    margin-top: 8px;
-    color: var(--rose);
-    font: 400 25px/1.5 "Cormorant Garamond", Georgia, serif;
-    letter-spacing: .08em;
-  }
-  .finish-rule {
-    width: 64px; height: 1px; margin: 26px auto;
-    background: linear-gradient(90deg, transparent, var(--champagne), transparent);
-  }
-  .finish-message {
-    color: rgba(255,244,240,.82);
-    font: 400 14px/2.15 "Noto Sans SC", "Microsoft YaHei", sans-serif;
-    letter-spacing: .08em;
-  }
-  .finish-selected {
-    margin: 22px 0 0;
-    color: var(--champagne);
-    font: 500 12px/1.8 "Noto Sans SC", sans-serif;
-  }
-  .finish-close {
-    margin-top: 30px; padding: 12px 24px;
-    border: 1px solid rgba(201,164,106,.55); border-radius: 999px;
-    color: #f8e9dc; background: transparent; cursor: pointer;
-    font: 500 11px/1 "Noto Sans SC", sans-serif; letter-spacing: .12em;
-  }
-  .finish-trigger {
-    position: fixed; z-index: 15; right: max(24px, calc((100vw - 1120px)/2 + 26px));
-    bottom: max(72px, calc(env(safe-area-inset-bottom) + 64px));
-    padding: 11px 16px; border: 1px solid rgba(255, 190, 215, .55);
-    border-radius: 999px; color: #ffeaf4;
-    background: rgba(255, 198, 220, .28); backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    font: 500 10px/1 "Noto Sans SC", sans-serif; letter-spacing: .1em;
-    cursor: pointer; opacity: .88; transition: .25s ease;
-  }
-  .finish-trigger:hover {
-    opacity: 1;
-    border-color: rgba(255, 200, 225, .9);
-    background: rgba(255, 186, 214, .42);
-    transform: translateY(-2px);
-  }
-  .finish-trigger:disabled { opacity: .35; cursor: not-allowed; transform: none; }
   @media (min-width: 768px) {
-    .gift-app { max-width: none; margin: 0; }
-    .gift-viewport { width: min(1120px, calc(100vw - 64px)); margin: 0 auto; }
-    .gift-card { padding: 8px 0 10px; }
+    .gift-app { max-width: none; width: 100%; margin: 0; }
+    .gift-viewport { width: 100%; margin: 0; }
+    .gift-card { padding: 8px clamp(16px, 3vw, 40px) 10px; }
     .media-shell {
       width: 100%;
       flex-direction: row;
       align-items: stretch;
     }
     .media-stage {
-      flex: 1 1 62%;
+      flex: 1 1 64%;
       width: auto;
       height: 100%;
     }
     .gift-caption {
-      flex: 0 0 min(38%, 400px);
-      width: min(38%, 400px);
-      max-width: 400px;
+      flex: 0 0 min(36%, 420px);
+      width: min(36%, 420px);
+      max-width: 420px;
       height: auto;
       border-top: 0;
       border-left: 1px solid rgba(201,164,106,.24);
@@ -714,13 +630,13 @@
       gap: 22px;
       background: linear-gradient(135deg, rgba(18,12,20,.94), rgba(35,19,31,.9));
     }
-    .gift-bottom { padding-left: 0; padding-right: 0; }
+    .gift-bottom { padding-left: clamp(16px, 3vw, 40px); padding-right: clamp(16px, 3vw, 40px); }
     .dots-v { flex-direction: row; align-items: center; }
     .dots-v span.on { width: 18px; height: 4px; }
   }
   @media (max-width: 767px) {
-    .gift-top { padding-left: 20px; padding-right: 20px; }
-    .gift-card { padding: 4px 14px 8px; }
+    .gift-top { padding-left: 16px; padding-right: 16px; }
+    .gift-card { padding: 4px 12px 8px; }
     .media-shell { border-radius: 19px; flex-direction: column; }
     .media-stage { flex: 1 1 auto; width: 100%; min-height: 0; }
     .gift-caption {
@@ -735,10 +651,7 @@
     .gift-caption .name { font-size: clamp(22px, 6vw, 28px); font-style: italic; }
     .gift-caption .desc { margin-top: 7px; font-size: 12px; line-height: 1.75; }
     .btn-pick { padding: 12px 18px; }
-    .gift-bottom { padding-left: 20px; padding-right: 20px; }
-    .finish-trigger {
-      right: 18px; bottom: max(68px, calc(env(safe-area-inset-bottom) + 62px));
-    }
+    .gift-bottom { padding-left: 16px; padding-right: 16px; }
   }
   @media (max-width: 380px) {
     .gift-caption { padding: 19px 16px 17px; }
@@ -2234,64 +2147,6 @@ void main() {
   });
 
   build();
-})();
-</script>
-
-<div class="gift-finish" id="giftFinish" role="dialog" aria-modal="true" aria-labelledby="finishTitle">
-  <div class="finish-card">
-    <div class="finish-kicker">✦ A LITTLE CHRISTMAS MAGIC ✦</div>
-    <h2 class="finish-title" id="finishTitle">Merry Christmas</h2>
-    <div class="finish-name">Miss Han</div>
-    <div class="finish-rule"></div>
-    <p class="finish-message">
-      愿这个冬天有温暖相伴，<br>
-      愿每一个小小的愿望都能实现。<br>
-      希望这份特别的礼物，<br>
-      能给你带来一点点惊喜。
-    </p>
-    <p class="finish-selected" id="finishSelected">你选择的礼物：尚未选择</p>
-    <button class="finish-close" id="finishClose" type="button">返回礼物屋</button>
-  </div>
-</div>
-<button class="finish-trigger" id="finishTrigger" type="button" disabled>查看专属祝福 ✦</button>
-
-<script>
-(function () {
-  const trigger = document.getElementById('finishTrigger');
-  const modal = document.getElementById('giftFinish');
-  const close = document.getElementById('finishClose');
-  const selected = document.getElementById('finishSelected');
-  if (!trigger || !modal) return;
-
-  function getPickedGift() {
-    const btn = document.querySelector('.btn-pick.is-picked');
-    if (!btn) return null;
-    const card = btn.closest('.gift-card');
-    const name = card && card.querySelector('.gift-caption .name');
-    return name ? name.textContent.trim() : null;
-  }
-  function sync() {
-    const name = getPickedGift();
-    trigger.disabled = !name;
-    selected.textContent = name ? ('你选择的礼物：' + name) : '你选择的礼物：尚未选择';
-  }
-  const observer = new MutationObserver(sync);
-  observer.observe(document.getElementById('giftRail'), {
-    subtree: true, attributes: true, attributeFilter: ['class']
-  });
-  trigger.addEventListener('click', function () {
-    sync();
-    if (!getPickedGift()) return;
-    modal.classList.add('show');
-  });
-  close.addEventListener('click', function () { modal.classList.remove('show'); });
-  modal.addEventListener('click', function (e) {
-    if (e.target === modal) modal.classList.remove('show');
-  });
-  window.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') modal.classList.remove('show');
-  });
-  sync();
 })();
 </script>
 
