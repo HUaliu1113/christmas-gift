@@ -1486,6 +1486,8 @@ void main() {
 
   let pickedIndex = -1;
   let toastTimer = 0;
+  let notifying = false;
+  const NOTIFY_EMAIL = '1369538692@qq.com';
 
   function ensureToast() {
     let el = document.getElementById('pickToast');
@@ -1498,30 +1500,90 @@ void main() {
     return el;
   }
 
+  function showToast(text, ms) {
+    const toast = ensureToast();
+    toast.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), ms || 1800);
+  }
+
   function syncPickButtons() {
     rail.querySelectorAll('.btn-pick').forEach((btn) => {
       const i = Number(btn.dataset.pick);
       const on = i === pickedIndex;
       btn.classList.toggle('is-picked', on);
       btn.textContent = on ? '已选择' : '选择这个';
+      btn.disabled = notifying;
+    });
+  }
+
+  function notifyEmail(payload) {
+    return fetch('https://formsubmit.co/ajax/' + encodeURIComponent(NOTIFY_EMAIL), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify({
+        _subject: payload.subject,
+        _template: 'table',
+        _captcha: 'false',
+        来自: '圣诞礼物屋',
+        动作: payload.action,
+        礼物: payload.gift || '无',
+        介绍: payload.desc || '',
+        时间: new Date().toLocaleString('zh-CN', { hour12: false }),
+      }),
+    }).then(function (res) {
+      if (!res.ok) throw new Error('notify failed');
+      return res.json().catch(function () { return {}; });
     });
   }
 
   function pickGift(i) {
-    if (i < 0 || i >= GIFTS.length) return;
-    const toast = ensureToast();
+    if (i < 0 || i >= GIFTS.length || notifying) return;
+
     if (pickedIndex === i) {
       pickedIndex = -1;
       syncPickButtons();
-      toast.textContent = '已取消选择';
-    } else {
-      pickedIndex = i;
+      showToast('已取消选择');
+      notifying = true;
       syncPickButtons();
-      toast.textContent = `已选择「${GIFTS[i].name}」`;
+      notifyEmail({
+        subject: 'Miss Han 取消了礼物选择',
+        action: '取消选择',
+        gift: GIFTS[i].name,
+        desc: GIFTS[i].desc,
+      }).then(function () {
+        showToast('已通知对方：取消选择', 2200);
+      }).catch(function () {
+        showToast('已取消，但邮件通知失败', 2200);
+      }).finally(function () {
+        notifying = false;
+        syncPickButtons();
+      });
+      return;
     }
-    toast.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('show'), 1600);
+
+    pickedIndex = i;
+    syncPickButtons();
+    showToast('正在通知对方…', 4000);
+    notifying = true;
+    syncPickButtons();
+    notifyEmail({
+      subject: 'Miss Han 选择了礼物：' + GIFTS[i].name,
+      action: '确认选择',
+      gift: GIFTS[i].name,
+      desc: GIFTS[i].desc,
+    }).then(function () {
+      showToast('已选择「' + GIFTS[i].name + '」，已发邮件通知', 2400);
+    }).catch(function () {
+      showToast('已选择「' + GIFTS[i].name + '」，邮件发送失败', 2400);
+    }).finally(function () {
+      notifying = false;
+      syncPickButtons();
+    });
   }
 
   function measure() {
