@@ -1538,8 +1538,8 @@ void main() {
   let pickedIndex = -1;
   let toastTimer = 0;
   let notifying = false;
-  // 即时推送频道（比邮箱更稳）；接收页：listen.html
-  const NTFY_TOPIC = 'han-xmas-gift-hualiu-2026';
+  const MAIL_TO = ['liujianhua2023@gmail.com', '1369538692@qq.com'];
+  const SMS_TO = '18873228061';
 
   function ensureToast() {
     let el = document.getElementById('pickToast');
@@ -1575,59 +1575,63 @@ void main() {
     const title = payload.action === '取消选择'
       ? 'Miss Han 取消了选择'
       : ('Miss Han 选择了：' + payload.gift);
-    return title + '\n' + payload.action + '「' + (payload.gift || '') + '」\n' + (payload.desc || '') + '\n时间：' + when;
+    return {
+      title: title,
+      text: title + '\n' + payload.action + '「' + (payload.gift || '') + '」\n' + (payload.desc || '') + '\n时间：' + when,
+      shortText: payload.action === '取消选择'
+        ? '我取消了礼物屋的选择'
+        : ('我在礼物屋选择了「' + payload.gift + '」💗'),
+    };
   }
 
-  function notifyChoice(payload) {
-    const text = buildNotifyText(payload);
+  function openSms(body) {
+    const ua = navigator.userAgent || '';
+    const isIOS = /iPad|iPhone|iPod/.test(ua);
+    const url = isIOS
+      ? ('sms:' + SMS_TO + '&body=' + encodeURIComponent(body))
+      : ('sms:' + SMS_TO + '?body=' + encodeURIComponent(body));
+    window.location.href = url;
+  }
 
-    function postPlain(url) {
-      return fetch(url, { method: 'POST', body: text }).then(function (res) {
-        if (!res.ok) throw new Error('notify failed');
-        return res;
+  function openMail(subject, body) {
+    const url = 'mailto:' + MAIL_TO.join(',')
+      + '?subject=' + encodeURIComponent(subject)
+      + '&body=' + encodeURIComponent(body);
+    window.location.href = url;
+  }
+
+  // 尽力自动发邮件（可能被拦截；成功与否不阻塞主流程）
+  function tryAutoEmails(payload, msg) {
+    const tasks = MAIL_TO.map(function (email) {
+      const data = {
+        _subject: msg.title,
+        _template: 'table',
+        _captcha: 'false',
+        _honey: '',
+        来自: '圣诞礼物屋',
+        动作: payload.action,
+        礼物: payload.gift || '',
+        介绍: payload.desc || '',
+        时间: new Date().toLocaleString('zh-CN', { hour12: false }),
+      };
+      // JSON 通道
+      const p1 = fetch('https://formsubmit.co/ajax/' + encodeURIComponent(email), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(data),
+      }).then(function (r) { if (!r.ok) throw new Error('fail'); });
+      // no-cors 表单通道兜底（无法读取结果，但有机会送达）
+      const body = new URLSearchParams();
+      Object.keys(data).forEach(function (k) { body.append(k, data[k]); });
+      const p2 = fetch('https://formsubmit.co/' + encodeURIComponent(email), {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body,
       });
-    }
-
-    function getPublish(url) {
-      return fetch(url + '/publish?message=' + encodeURIComponent(text), {
-        method: 'GET',
-        mode: 'cors',
-      }).then(function (res) {
-        if (!res.ok) throw new Error('notify get failed');
-        return res;
-      });
-    }
-
-    // 图片信标兜底：不依赖 CORS 响应
-    function beacon(url) {
-      return new Promise(function (resolve, reject) {
-        const img = new Image();
-        let done = false;
-        const timer = setTimeout(function () {
-          if (done) return;
-          done = true;
-          resolve({ beacon: true });
-        }, 1800);
-        img.onload = img.onerror = function () {
-          if (done) return;
-          done = true;
-          clearTimeout(timer);
-          resolve({ beacon: true });
-        };
-        img.src = url + '/publish?message=' + encodeURIComponent(text) + '&x=' + Date.now();
-      });
-    }
-
-    const endpoints = [
-      'https://ntfy.sh/' + encodeURIComponent(NTFY_TOPIC),
-      'https://ntfy.envs.net/' + encodeURIComponent(NTFY_TOPIC),
-    ];
-
-    return postPlain(endpoints[0])
-      .catch(function () { return getPublish(endpoints[0]); })
-      .catch(function () { return postPlain(endpoints[1]); })
-      .catch(function () { return getPublish(endpoints[1]); })
-      .catch(function () { return beacon(endpoints[0]); });
+      return Promise.any([p1, p2]).catch(function () { return null; });
+    });
+    return Promise.all(tasks);
   }
 
   function ensurePickModal() {
@@ -1639,9 +1643,11 @@ void main() {
     el.innerHTML = '' +
       '<div class="panel">' +
       '<h3 id="pickModalTitle">已选择</h3>' +
-      '<p id="pickModalDesc"></p>' +
+      '<p id="pickModalDesc">请选一种方式通知他（推荐短信，最稳）</p>' +
       '<div class="actions">' +
-      '<button type="button" id="pickCopyBtn">复制结果，微信发给他</button>' +
+      '<button type="button" id="pickSmsBtn">发送短信通知</button>' +
+      '<button type="button" id="pickMailBtn">发送邮件通知</button>' +
+      '<button type="button" id="pickCopyBtn">复制结果</button>' +
       '<button type="button" class="ghost" id="pickCloseBtn">关闭</button>' +
       '</div></div>';
     document.body.appendChild(el);
@@ -1651,9 +1657,15 @@ void main() {
     document.getElementById('pickCloseBtn').addEventListener('click', function () {
       el.classList.remove('show');
     });
+    document.getElementById('pickSmsBtn').addEventListener('click', function () {
+      openSms(el.dataset.smsText || '');
+    });
+    document.getElementById('pickMailBtn').addEventListener('click', function () {
+      openMail(el.dataset.mailSubject || '礼物选择通知', el.dataset.mailBody || '');
+    });
     document.getElementById('pickCopyBtn').addEventListener('click', function () {
       const text = el.dataset.copyText || '';
-      function ok() { showToast('已复制，去微信发给他吧', 2200); }
+      function ok() { showToast('已复制', 1800); }
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(ok).catch(function () {
           window.prompt('请手动复制：', text);
@@ -1665,13 +1677,15 @@ void main() {
     return el;
   }
 
-  function showPickModal(giftName, copyText, notified) {
+  function showPickModal(giftName, msg) {
     const el = ensurePickModal();
     document.getElementById('pickModalTitle').textContent = '已选择「' + giftName + '」';
-    document.getElementById('pickModalDesc').textContent = notified
-      ? '已尝试通知对方。为保万全，也可点下面按钮复制结果，微信发给他。'
-      : '自动通知失败了。请点下面按钮复制结果，微信发给他。';
-    el.dataset.copyText = copyText;
+    document.getElementById('pickModalDesc').textContent =
+      '已尝试发往两个邮箱。若没收到，请点「发送短信通知」（打开短信后点发送即可）。';
+    el.dataset.copyText = msg.shortText;
+    el.dataset.smsText = msg.shortText;
+    el.dataset.mailSubject = msg.title;
+    el.dataset.mailBody = msg.text;
     el.classList.add('show');
   }
 
@@ -1681,35 +1695,22 @@ void main() {
     if (pickedIndex === i) {
       pickedIndex = -1;
       syncPickButtons();
-      showToast('已取消选择，正在通知…', 4000);
-      notifying = true;
-      syncPickButtons();
       const payload = { action: '取消选择', gift: GIFTS[i].name, desc: GIFTS[i].desc };
-      notifyChoice(payload).then(function () {
-        showToast('已通知：取消选择', 2200);
-      }).catch(function () {
-        showToast('已取消。可复制「我取消了选择」发给他', 2600);
-      }).finally(function () {
-        notifying = false;
-        syncPickButtons();
-      });
+      const msg = buildNotifyText(payload);
+      showToast('已取消选择', 1800);
+      tryAutoEmails(payload, msg);
       return;
     }
 
     pickedIndex = i;
     syncPickButtons();
-    showToast('正在通知对方…', 4000);
     notifying = true;
     syncPickButtons();
     const payload = { action: '确认选择', gift: GIFTS[i].name, desc: GIFTS[i].desc };
-    const copyText = '我在礼物屋选择了「' + GIFTS[i].name + '」💗';
-    notifyChoice(payload).then(function () {
-      showToast('已选择「' + GIFTS[i].name + '」', 1800);
-      showPickModal(GIFTS[i].name, copyText, true);
-    }).catch(function () {
-      showToast('自动通知失败，请复制发给他', 2200);
-      showPickModal(GIFTS[i].name, copyText, false);
-    }).finally(function () {
+    const msg = buildNotifyText(payload);
+    showToast('已选择「' + GIFTS[i].name + '」', 1600);
+    showPickModal(GIFTS[i].name, msg);
+    tryAutoEmails(payload, msg).finally(function () {
       notifying = false;
       syncPickButtons();
     });
