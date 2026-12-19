@@ -10,7 +10,7 @@
   <script>
   (function () {
     // 每次发版改这个号：旧缓存会自动跳一次最新页
-    var VER = '20251219-1620';
+    var VER = '20251219-1645';
     try {
       var key = 'christmas_gift_build';
       var prev = localStorage.getItem(key);
@@ -55,9 +55,22 @@
     .greeting { top: 4vh; width: max-content; max-width: 96vw; font-size: clamp(22px, 6.2vw, 34px); }
   }
 
-  .hint-enter {
+  .enter-wrap {
     position: fixed; left: 50%; bottom: 7vh; transform: translateX(-50%);
-    z-index: 4; font: 500 13px/1.2 system-ui, -apple-system, sans-serif;
+    z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 12px;
+    pointer-events: none;
+  }
+  .enter-sub {
+    pointer-events: none;
+    font: 500 12px/1.5 "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    letter-spacing: .18em;
+    color: #f5b6d0;
+    text-shadow: 0 0 14px rgba(245, 160, 200, .45);
+    white-space: nowrap;
+  }
+  .hint-enter {
+    pointer-events: auto;
+    font: 500 13px/1.2 system-ui, -apple-system, sans-serif;
     letter-spacing: .18em; color: rgba(255, 244, 250, .72);
     background: rgba(22, 12, 28, .66); border: 1px solid rgba(255, 215, 235, .24);
     border-radius: 999px; padding: 10px 18px; cursor: pointer;
@@ -372,7 +385,8 @@
     flex: 0 0 auto;
     padding: 14px 20px calc(16px + env(safe-area-inset-bottom, 0px));
     display: flex; align-items: center; justify-content: space-between;
-    gap: 12px;
+    gap: 8px;
+    flex-wrap: wrap;
   }
 
   .dots-v {
@@ -451,6 +465,11 @@
   @media (max-width: 700px) {
     .greeting { font-size: clamp(24px, 7vw, 40px); letter-spacing: .02em; }
   }
+  .enter-sub {
+    font-size: 13px;
+    letter-spacing: .2em;
+    color: #f3a8c8;
+  }
   .hint-enter {
     border-color: rgba(255, 190, 215, .55);
     background: rgba(255, 198, 220, .28);
@@ -466,6 +485,86 @@
     border-color: rgba(255, 200, 225, .85);
     background: rgba(255, 186, 214, .42);
     color: #fff5fa;
+  }
+  .custom-wish-btn {
+    flex: 0 0 auto;
+    margin-left: 8px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 190, 215, .4);
+    background: rgba(255, 198, 220, .16);
+    color: #f5c2d8;
+    font: 500 10px/1 "Noto Sans SC", sans-serif;
+    letter-spacing: .08em;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .custom-wish-btn:hover,
+  .custom-wish-btn.is-on {
+    background: rgba(255, 186, 214, .32);
+    border-color: rgba(255, 200, 225, .7);
+    color: #ffeaf4;
+  }
+  .custom-wish-panel {
+    position: fixed; left: 50%; bottom: max(72px, calc(env(safe-area-inset-bottom) + 56px));
+    transform: translateX(-50%) translateY(12px);
+    z-index: 50; width: min(420px, calc(100vw - 28px));
+    padding: 16px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 190, 215, .35);
+    background: linear-gradient(160deg, rgba(42, 22, 38, .96), rgba(16, 10, 20, .98));
+    box-shadow: 0 18px 50px rgba(0,0,0,.4);
+    opacity: 0; pointer-events: none;
+    transition: opacity .28s ease, transform .28s ease;
+  }
+  .custom-wish-panel.show {
+    opacity: 1; pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+  .custom-wish-panel h4 {
+    font: 500 13px/1.4 "Noto Sans SC", sans-serif;
+    color: #f8e4ee;
+    letter-spacing: .08em;
+    margin-bottom: 10px;
+  }
+  .custom-wish-panel input,
+  .custom-wish-panel textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 190, 215, .28);
+    background: rgba(255, 244, 250, .06);
+    color: #fff4fa;
+    padding: 11px 12px;
+    font: 400 13px/1.5 "Noto Sans SC", sans-serif;
+    outline: none;
+    resize: none;
+  }
+  .custom-wish-panel input:focus,
+  .custom-wish-panel textarea:focus {
+    border-color: rgba(255, 190, 215, .65);
+  }
+  .custom-wish-panel textarea { min-height: 72px; margin-top: 8px; }
+  .custom-wish-actions {
+    margin-top: 12px;
+    display: flex; gap: 8px; justify-content: flex-end;
+  }
+  .custom-wish-actions button {
+    border-radius: 999px;
+    padding: 10px 14px;
+    font: 500 11px/1 "Noto Sans SC", sans-serif;
+    letter-spacing: .08em;
+    cursor: pointer;
+    border: 1px solid rgba(255, 190, 215, .4);
+  }
+  .custom-wish-actions .ghost {
+    background: transparent;
+    color: #f5c2d8;
+  }
+  .custom-wish-actions .send {
+    background: linear-gradient(135deg, #f6d4e4, #e8a0bd);
+    color: #2a1520;
+    border-color: rgba(255, 220, 235, .75);
   }
   .main {
     background:
@@ -683,7 +782,10 @@
 <div class="intro-layer" id="intro">
 <canvas id="scene"></canvas>
 <div class="greeting" id="greet">Merry Christmas Miss Han</div>
-<button class="hint-enter" id="enterBtn" type="button">点击进入礼物屋</button>
+<div class="enter-wrap" id="enterWrap">
+  <div class="enter-sub">挑选你的圣诞&amp;跨年礼物</div>
+  <button class="hint-enter" id="enterBtn" type="button">点击进入礼物屋</button>
+</div>
 </div>
 <canvas id="transCanvas" aria-hidden="true"></canvas>
 <div class="veil" id="veil" aria-hidden="true"></div>
@@ -701,9 +803,19 @@
       <div class="dots-v" id="dotsV" aria-hidden="true"></div>
       <div class="dots-h" id="dotsH" aria-hidden="true"></div>
       <div class="hint-swipe">↑↓ 礼物 · ←→ 图片</div>
+      <button type="button" class="custom-wish-btn" id="customWishBtn">都不喜欢？自己写</button>
     </footer>
   </div>
 </main>
+<div class="custom-wish-panel" id="customWishPanel" aria-hidden="true">
+  <h4>写下你真正想要的礼物</h4>
+  <input id="customWishName" type="text" maxlength="40" placeholder="礼物名称，例如：一条围巾" autocomplete="off">
+  <textarea id="customWishNote" maxlength="120" placeholder="想说的话（可选）"></textarea>
+  <div class="custom-wish-actions">
+    <button type="button" class="ghost" id="customWishClose">取消</button>
+    <button type="button" class="send" id="customWishSend">发送给他</button>
+  </div>
+</div>
 <script>
 (function () {
   'use strict';
@@ -1572,6 +1684,7 @@ void main() {
   const canvas = document.getElementById('transCanvas');
   const veil = document.getElementById('veil');
   const enterBtn = document.getElementById('enterBtn');
+  const enterWrap = document.getElementById('enterWrap');
   const greet = document.getElementById('greet');
   let transitioning = false;
 
@@ -1725,8 +1838,13 @@ void main() {
   function enterMain() {
     if (transitioning) return;
     transitioning = true;
-    enterBtn.style.opacity = '0';
-    enterBtn.style.pointerEvents = 'none';
+    if (enterWrap) {
+      enterWrap.style.opacity = '0';
+      enterWrap.style.pointerEvents = 'none';
+    } else if (enterBtn) {
+      enterBtn.style.opacity = '0';
+      enterBtn.style.pointerEvents = 'none';
+    }
     if (greet) {
       greet.style.transition = 'opacity .4s ease';
       greet.style.opacity = '0';
@@ -1865,15 +1983,19 @@ void main() {
   }
 
   let pickedIndex = -1;
+  let customPicked = false;
   let toastTimer = 0;
   let notifying = false;
-  // 静默邮件：她只需点「选择这个」，后台自动发到你的邮箱（无需她再操作）
-  // 在 https://app.web3forms.com/onboarding/create 用邮箱申请 access_key 后填入下方
-  // 建议 Gmail、QQ 各申请一个，两个都能收到
   const WEB3FORMS_KEYS = [
     '40780a5a-cfa2-47e1-b536-5c10e5c54546',
     'd7ca9191-5279-4760-b092-c539c8160d66',
   ];
+  const customWishBtn = document.getElementById('customWishBtn');
+  const customWishPanel = document.getElementById('customWishPanel');
+  const customWishName = document.getElementById('customWishName');
+  const customWishNote = document.getElementById('customWishNote');
+  const customWishSend = document.getElementById('customWishSend');
+  const customWishClose = document.getElementById('customWishClose');
 
   function ensureToast() {
     let el = document.getElementById('pickToast');
@@ -1897,22 +2019,104 @@ void main() {
   function syncPickButtons() {
     rail.querySelectorAll('.btn-pick').forEach((btn) => {
       const i = Number(btn.dataset.pick);
-      const on = i === pickedIndex;
+      const on = i === pickedIndex && !customPicked;
       btn.classList.toggle('is-picked', on);
       btn.textContent = on ? '已选择' : '选择这个';
       btn.disabled = notifying;
     });
+    if (customWishBtn) {
+      customWishBtn.classList.toggle('is-on', customPicked);
+      customWishBtn.textContent = customPicked ? '已提交心愿' : '都不喜欢？自己写';
+      customWishBtn.disabled = notifying;
+    }
   }
 
   function buildNotifyText(payload) {
     const when = new Date().toLocaleString('zh-CN', { hour12: false });
     const title = payload.action === '取消选择'
       ? 'Miss Han 取消了选择'
-      : ('Miss Han 选择了：' + payload.gift);
+      : (payload.custom
+        ? ('Miss Han 自定义礼物：' + payload.gift)
+        : ('Miss Han 选择了：' + payload.gift));
     return {
       title: title,
       text: title + '\n' + payload.action + '「' + (payload.gift || '') + '」\n' + (payload.desc || '') + '\n时间：' + when,
     };
+  }
+
+  function openCustomWish() {
+    if (!customWishPanel || notifying) return;
+    customWishPanel.classList.add('show');
+    customWishPanel.setAttribute('aria-hidden', 'false');
+    if (customWishName) {
+      setTimeout(function () { customWishName.focus(); }, 50);
+    }
+  }
+
+  function closeCustomWish() {
+    if (!customWishPanel) return;
+    customWishPanel.classList.remove('show');
+    customWishPanel.setAttribute('aria-hidden', 'true');
+  }
+
+  function submitCustomWish() {
+    if (notifying || !customWishName) return;
+    const name = (customWishName.value || '').trim();
+    const note = (customWishNote && customWishNote.value || '').trim();
+    if (!name) {
+      showToast('请先写下礼物名称', 1800);
+      customWishName.focus();
+      return;
+    }
+    pickedIndex = -1;
+    customPicked = true;
+    notifying = true;
+    syncPickButtons();
+    const payload = {
+      action: '自定义心愿',
+      gift: name,
+      desc: note || '她对现有五个礼物都不太喜欢，写下了自己的心愿',
+      custom: true,
+    };
+    const msg = buildNotifyText(payload);
+    showToast('已发送你的心愿', 2200);
+    closeCustomWish();
+    trySilentEmails(payload, msg).finally(function () {
+      notifying = false;
+      syncPickButtons();
+    });
+  }
+
+  if (customWishBtn) {
+    customWishBtn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    customWishBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      openCustomWish();
+    });
+  }
+  if (customWishClose) {
+    customWishClose.addEventListener('click', function (e) {
+      e.stopPropagation();
+      closeCustomWish();
+    });
+  }
+  if (customWishSend) {
+    customWishSend.addEventListener('click', function (e) {
+      e.stopPropagation();
+      submitCustomWish();
+    });
+  }
+  if (customWishName) {
+    customWishName.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitCustomWish();
+      }
+    });
+  }
+  if (customWishPanel) {
+    customWishPanel.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    customWishPanel.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
   }
 
   function trySilentEmails(payload, msg) {
@@ -1943,8 +2147,9 @@ void main() {
   function pickGift(i) {
     if (i < 0 || i >= GIFTS.length || notifying) return;
 
-    if (pickedIndex === i) {
+    if (pickedIndex === i && !customPicked) {
       pickedIndex = -1;
+      customPicked = false;
       syncPickButtons();
       const payload = { action: '取消选择', gift: GIFTS[i].name, desc: GIFTS[i].desc };
       const msg = buildNotifyText(payload);
@@ -1954,6 +2159,8 @@ void main() {
     }
 
     pickedIndex = i;
+    customPicked = false;
+    closeCustomWish();
     notifying = true;
     syncPickButtons();
     const payload = { action: '确认选择', gift: GIFTS[i].name, desc: GIFTS[i].desc };
