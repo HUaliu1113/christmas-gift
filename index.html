@@ -14,8 +14,9 @@
   .greeting {
     position: fixed; left: 50%; top: 5vh; right: auto; width: max-content; max-width: 96vw;
     transform: translateX(-50%); z-index: 2; pointer-events: none; text-align: center;
-    font-family: "Snell Roundhand", "Brush Script MT", "Apple Chancery", "Segoe Script", Georgia, serif;
-    font-style: italic; font-weight: 400; letter-spacing: .04em; line-height: 1.2;
+    font-family: "Segoe Script", "Brush Script MT", "Apple Chancery", "Snell Roundhand", "Comic Sans MS", cursive;
+    font-style: italic; font-weight: 400; font-synthesis: style;
+    letter-spacing: .04em; line-height: 1.2;
     white-space: nowrap; word-break: keep-all;
     font-size: clamp(22px, 4.2vw, 52px); color: #fff4fa;
     text-shadow: 0 0 14px rgba(248, 190, 224, .75), 0 0 34px rgba(244, 162, 210, .38);
@@ -420,8 +421,10 @@
       var(--night);
   }
   .greeting {
-    font-family: "Cormorant Garamond", Georgia, serif;
-    font-style: italic;
+    font-family: "Segoe Script", "Brush Script MT", "Apple Chancery", "Snell Roundhand", "Cormorant Garamond", cursive !important;
+    font-style: italic !important;
+    font-weight: 400 !important;
+    font-synthesis: style;
     font-size: clamp(28px, 4.6vw, 58px);
     letter-spacing: .025em;
     color: #fff4f0;
@@ -437,20 +440,23 @@
   }
   .hud { gap: 9px; opacity: .7; }
   .hud button, .hint-enter {
-    border-color: rgba(232, 170, 200, .42);
-    background: rgba(36, 18, 32, .72);
-    color: #fce8f2;
-    box-shadow: 0 8px 28px rgba(0,0,0,.18);
+    border-color: rgba(255, 190, 215, .55);
+    background: rgba(255, 198, 220, .28);
+    color: #ffeaf4;
+    box-shadow: 0 8px 24px rgba(180, 80, 120, .12), inset 0 0 20px rgba(255, 220, 235, .08);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
   }
   .hud button:hover, .hint-enter:hover {
-    border-color: rgba(240, 180, 210, .85);
-    background: rgba(72, 32, 56, .88);
+    border-color: rgba(255, 200, 225, .85);
+    background: rgba(255, 186, 214, .42);
+    color: #fff5fa;
   }
   .hint-enter {
     padding: 13px 22px;
     font-size: 11px;
     letter-spacing: .2em;
-    box-shadow: 0 0 28px rgba(232, 140, 180, .16);
+    box-shadow: 0 0 28px rgba(255, 160, 200, .18), inset 0 0 24px rgba(255, 220, 235, .1);
   }
   .main {
     background:
@@ -471,7 +477,7 @@
     padding: max(24px, env(safe-area-inset-top)) 26px 14px;
   }
   .gift-top .label {
-    font-family: "Cormorant Garamond", Georgia, "Segoe Script", serif;
+    font-family: "Segoe Script", "Brush Script MT", "Apple Chancery", "Cormorant Garamond", cursive;
     font-size: clamp(23px, 3vw, 34px);
     font-style: italic;
     font-weight: 400;
@@ -671,13 +677,19 @@
   .finish-trigger {
     position: fixed; z-index: 15; right: max(24px, calc((100vw - 1120px)/2 + 26px));
     bottom: max(72px, calc(env(safe-area-inset-bottom) + 64px));
-    padding: 11px 16px; border: 1px solid rgba(232, 170, 200, .45);
-    border-radius: 999px; color: #fce8f2;
-    background: rgba(42, 20, 36, .78); backdrop-filter: blur(12px);
+    padding: 11px 16px; border: 1px solid rgba(255, 190, 215, .55);
+    border-radius: 999px; color: #ffeaf4;
+    background: rgba(255, 198, 220, .28); backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     font: 500 10px/1 "Noto Sans SC", sans-serif; letter-spacing: .1em;
-    cursor: pointer; opacity: .82; transition: .25s ease;
+    cursor: pointer; opacity: .88; transition: .25s ease;
   }
-  .finish-trigger:hover { opacity: 1; border-color: rgba(240, 180, 210, .9); transform: translateY(-2px); }
+  .finish-trigger:hover {
+    opacity: 1;
+    border-color: rgba(255, 200, 225, .9);
+    background: rgba(255, 186, 214, .42);
+    transform: translateY(-2px);
+  }
   .finish-trigger:disabled { opacity: .35; cursor: not-allowed; transform: none; }
   @media (min-width: 768px) {
     .gift-app { max-width: none; margin: 0; }
@@ -829,6 +841,9 @@
     if (btnTheme) btnTheme.textContent = th.name;
     greetEl.style.color = th.greetColor;
     greetEl.style.textShadow = th.greetShadow;
+    greetEl.style.fontStyle = 'italic';
+    greetEl.style.fontFamily = '"Segoe Script","Brush Script MT","Apple Chancery","Snell Roundhand",cursive';
+    greetEl.style.fontWeight = '400';
   }
   applyThemeUI();
 
