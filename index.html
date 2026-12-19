@@ -1539,6 +1539,12 @@ void main() {
   let toastTimer = 0;
   let notifying = false;
   const MAIL_TO = ['liujianhua2023@gmail.com', '1369538692@qq.com'];
+  // FormSubmit 激活后的哈希（代替明文邮箱）；邮件里点 Activate Form 后才生效
+  const FORM_SUBMIT_TO = [
+    '170a56e0a07bf43dca4256233224ac94',
+    'liujianhua2023@gmail.com',
+    '1369538692@qq.com',
+  ];
   const SMS_TO = '18873228061';
 
   function ensureToast() {
@@ -1600,30 +1606,28 @@ void main() {
     window.location.href = url;
   }
 
-  // 尽力自动发邮件（可能被拦截；成功与否不阻塞主流程）
+  // 尽力自动发邮件（FormSubmit 需先点邮件里的 Activate Form）
   function tryAutoEmails(payload, msg) {
-    const tasks = MAIL_TO.map(function (email) {
-      const data = {
-        _subject: msg.title,
-        _template: 'table',
-        _captcha: 'false',
-        _honey: '',
-        来自: '圣诞礼物屋',
-        动作: payload.action,
-        礼物: payload.gift || '',
-        介绍: payload.desc || '',
-        时间: new Date().toLocaleString('zh-CN', { hour12: false }),
-      };
-      // JSON 通道
-      const p1 = fetch('https://formsubmit.co/ajax/' + encodeURIComponent(email), {
+    const data = {
+      _subject: msg.title,
+      _template: 'table',
+      _captcha: 'false',
+      _honey: '',
+      来自: '圣诞礼物屋',
+      动作: payload.action,
+      礼物: payload.gift || '',
+      介绍: payload.desc || '',
+      时间: new Date().toLocaleString('zh-CN', { hour12: false }),
+    };
+    const tasks = FORM_SUBMIT_TO.map(function (target) {
+      const p1 = fetch('https://formsubmit.co/ajax/' + encodeURIComponent(target), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify(data),
       }).then(function (r) { if (!r.ok) throw new Error('fail'); });
-      // no-cors 表单通道兜底（无法读取结果，但有机会送达）
       const body = new URLSearchParams();
       Object.keys(data).forEach(function (k) { body.append(k, data[k]); });
-      const p2 = fetch('https://formsubmit.co/' + encodeURIComponent(email), {
+      const p2 = fetch('https://formsubmit.co/' + encodeURIComponent(target), {
         method: 'POST',
         mode: 'no-cors',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
