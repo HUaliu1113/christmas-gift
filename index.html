@@ -17,7 +17,7 @@
     font-family: "Snell Roundhand", "Brush Script MT", "Apple Chancery", "Segoe Script", Georgia, serif;
     font-style: italic; font-weight: 400; letter-spacing: .04em; line-height: 1.2;
     white-space: nowrap; word-break: keep-all;
-    font-size: clamp(22px, 4.2vw, 52px); color: #fff4fa;
+    font-size: clamp(28px, 5.2vw, 64px); color: #fff4fa;
     text-shadow: 0 0 14px rgba(248, 190, 224, .75), 0 0 34px rgba(244, 162, 210, .38);
     opacity: 0; transition: opacity 1.4s ease, color .6s ease, text-shadow .6s ease;
   }
@@ -33,7 +33,7 @@
     border-radius: 999px; padding: 7px 13px; cursor: pointer; backdrop-filter: blur(8px);
   }
   @media (max-width: 700px) {
-    .greeting { top: 4vh; width: max-content; max-width: 96vw; font-size: clamp(17px, 4.8vw, 26px); }
+    .greeting { top: 4vh; width: max-content; max-width: 96vw; font-size: clamp(22px, 6.2vw, 34px); }
   }
 
   .hint-enter {
@@ -419,7 +419,7 @@
     font-family: "Cormorant Garamond", Georgia, serif;
     font-style: italic;
     font-weight: 400;
-    font-size: clamp(28px, 4.6vw, 58px);
+    font-size: clamp(36px, 6.2vw, 78px);
     letter-spacing: .025em;
     color: #fff4f0;
     white-space: nowrap;
@@ -430,27 +430,23 @@
     display: none;
   }
   @media (max-width: 700px) {
-    .greeting { font-size: clamp(16px, 4.6vw, 24px); letter-spacing: .02em; }
+    .greeting { font-size: clamp(24px, 7vw, 40px); letter-spacing: .02em; }
   }
-  .hud { gap: 9px; opacity: .7; }
-  .hud button, .hint-enter {
+  .hint-enter {
     border-color: rgba(255, 190, 215, .55);
     background: rgba(255, 198, 220, .28);
     color: #ffeaf4;
     box-shadow: 0 8px 24px rgba(180, 80, 120, .12), inset 0 0 20px rgba(255, 220, 235, .08);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-  }
-  .hud button:hover, .hint-enter:hover {
-    border-color: rgba(255, 200, 225, .85);
-    background: rgba(255, 186, 214, .42);
-    color: #fff5fa;
-  }
-  .hint-enter {
     padding: 13px 22px;
     font-size: 11px;
     letter-spacing: .2em;
-    box-shadow: 0 0 28px rgba(255, 160, 200, .18), inset 0 0 24px rgba(255, 220, 235, .1);
+  }
+  .hint-enter:hover {
+    border-color: rgba(255, 200, 225, .85);
+    background: rgba(255, 186, 214, .42);
+    color: #fff5fa;
   }
   .main {
     background:
@@ -668,12 +664,7 @@
 <div class="intro-layer" id="intro">
 <canvas id="scene"></canvas>
 <div class="greeting" id="greet">Merry Christmas Miss Han</div>
-<div class="hud">
-  <button id="btnColor" type="button">✦ Pink Gold</button>
-  <button id="btnShot" type="button">📷 Save</button>
-  <button id="btnReplay" type="button">↻ Replay</button>
-</div>
-<button class="hint-enter" id="enterBtn" type="button">轻触屏幕 · 进入礼物屋</button>
+<button class="hint-enter" id="enterBtn" type="button">点击进入礼物屋</button>
 </div>
 <canvas id="transCanvas" aria-hidden="true"></canvas>
 <div class="veil" id="veil" aria-hidden="true"></div>
@@ -703,11 +694,6 @@
   greetEl.textContent = GREETING;
 
   const canvas = document.getElementById('scene');
-  const btnTheme = document.getElementById('btnColor');
-  const btnReplay = document.getElementById('btnReplay');
-  const btnShot = document.getElementById('btnShot');
-  if (btnShot && isZh) btnShot.textContent = '📷 保存';
-  if (btnReplay && isZh) btnReplay.textContent = '↻ 重播';
 
   const TAU = Math.PI * 2;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -749,9 +735,12 @@
   let themeIdx = 0;
   function applyThemeUI() {
     const th = THEMES[themeIdx];
-    if (btnTheme) btnTheme.textContent = th.name;
     greetEl.style.color = th.greetColor;
     greetEl.style.textShadow = th.greetShadow;
+  }
+  function cycleTheme() {
+    themeIdx = (themeIdx + 1) % THEMES.length;
+    applyThemeUI();
   }
   applyThemeUI();
 
@@ -1244,10 +1233,6 @@ void main() {
     userZoom = 1.0; pitchOffset = 0.0;
     greetEl.classList.remove('show');
   }
-  if (btnTheme) btnTheme.onclick = e => { e.stopPropagation(); themeIdx = (themeIdx + 1) % THEMES.length; applyThemeUI(); };
-  if (btnReplay) btnReplay.onclick = e => { e.stopPropagation(); replay(); };
-  if (btnShot) btnShot.onclick = e => { e.stopPropagation(); wantShot = true; };
-
   canvas.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; moved = 0; });
   window.addEventListener('pointermove', e => {
     if (!dragging) return;
@@ -1257,7 +1242,10 @@ void main() {
     yawVel = clamp(-dx * 0.025, -1.6, 1.6);
     pitchOffset = clamp(pitchOffset + dy * 0.004, -0.35, 0.45);
   });
-  window.addEventListener('pointerup', () => { dragging = false; });
+  window.addEventListener('pointerup', () => {
+    if (dragging && moved < 10) cycleTheme();
+    dragging = false;
+  });
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     userZoom = clamp(userZoom * (e.deltaY > 0 ? 1.07 : 0.93), 0.35, 1.45);
@@ -1565,7 +1553,6 @@ void main() {
   const canvas = document.getElementById('transCanvas');
   const veil = document.getElementById('veil');
   const enterBtn = document.getElementById('enterBtn');
-  const hud = document.querySelector('.hud');
   const greet = document.getElementById('greet');
   let transitioning = false;
 
@@ -1716,13 +1703,11 @@ void main() {
     requestAnimationFrame(frame);
   }
 
-  function enterMain(e) {
+  function enterMain() {
     if (transitioning) return;
-    if (e && e.target && e.target.closest && e.target.closest('.hud')) return;
     transitioning = true;
     enterBtn.style.opacity = '0';
     enterBtn.style.pointerEvents = 'none';
-    if (hud) hud.style.opacity = '0';
     if (greet) {
       greet.style.transition = 'opacity .4s ease';
       greet.style.opacity = '0';
@@ -1738,16 +1723,9 @@ void main() {
     });
   }
 
-  enterBtn.addEventListener('click', (e) => { e.stopPropagation(); enterMain(e); });
-  let tapX = 0, tapY = 0, tapT = 0;
-  const scene = document.getElementById('scene');
-  scene.addEventListener('pointerdown', (e) => {
-    tapX = e.clientX; tapY = e.clientY; tapT = performance.now();
-  });
-  scene.addEventListener('pointerup', (e) => {
-    const dt = performance.now() - tapT;
-    const dist = Math.hypot(e.clientX - tapX, e.clientY - tapY);
-    if (dt < 280 && dist < 8) enterMain(e);
+  enterBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    enterMain();
   });
 })();
 </script>
