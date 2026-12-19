@@ -3,7 +3,26 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>浪漫圣诞 · 礼物选择</title>
+  <script>
+  (function () {
+    // 每次发版改这个号：旧缓存会自动跳一次最新页
+    var VER = '20251219-1620';
+    try {
+      var key = 'christmas_gift_build';
+      var prev = localStorage.getItem(key);
+      localStorage.setItem(key, VER);
+      if (prev && prev !== VER) {
+        var u = new URL(location.href);
+        u.searchParams.set('_v', VER);
+        location.replace(u.toString());
+      }
+    } catch (e) {}
+  })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=Montserrat:wght@500;600&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500&display=swap" rel="stylesheet">
