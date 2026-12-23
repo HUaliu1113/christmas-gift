@@ -714,7 +714,7 @@
       '<button type="button" class="feature-tile feature-tile--soft" data-action="games">' +
       '<span class="feature-mark" aria-hidden="true">◈</span>' +
       '<span class="feature-label">小游戏</span>' +
-      '<span class="feature-sub">色子 · 猜拳 · 真心话</span>' +
+      '<span class="feature-sub">色子 · 转盘 · 翻牌 · 更多</span>' +
       '</button>' +
       '<button type="button" class="feature-tile feature-tile--line" data-action="feedback">' +
       '<span class="feature-mark feature-mark--muted" aria-hidden="true">◎</span>' +
@@ -1935,6 +1935,64 @@
     var truthCount = Array.isArray(window.TRUTH_QUESTIONS)
       ? window.TRUTH_QUESTIONS.length
       : 0;
+    var games = [
+      {
+        action: 'play',
+        type: 'dice',
+        mark: '01',
+        label: '色子比大小',
+        sub: '掷骰子，点数大者胜'
+      },
+      {
+        action: 'play',
+        type: 'rps',
+        mark: '02',
+        label: '猜拳对战',
+        sub: '石头剪刀布，同屏对决'
+      },
+      {
+        action: 'truth',
+        mark: '03',
+        label: '真心话老虎机',
+        sub: truthCount + ' 题滚动抽取'
+      },
+      {
+        action: 'mini',
+        type: 'pay',
+        mark: '04',
+        label: '今天谁请客',
+        sub: '抛硬币决定买单的人'
+      },
+      {
+        action: 'mini',
+        type: 'spin',
+        mark: '05',
+        label: '甜蜜转盘',
+        sub: '转到什么就做什么'
+      },
+      {
+        action: 'mini',
+        type: 'reaction',
+        mark: '06',
+        label: '手速挑战',
+        sub: '粉色亮起立刻点，测反应'
+      },
+      {
+        action: 'mini',
+        type: 'guess',
+        mark: '07',
+        label: '猜数字',
+        sub: '1～50，高了低了慢慢逼近'
+      },
+      {
+        action: 'mini',
+        type: 'memory',
+        mark: '08',
+        label: '甜蜜翻牌',
+        sub: '找出相同的一对饮品'
+      }
+    ];
+
     root.innerHTML =
       '<div class="page games-page">' +
       glows() +
@@ -1942,26 +2000,32 @@
       '<section class="panel-hero">' +
       '<p class="hero-kicker">Playtime</p>' +
       '<h1 class="game-hero-title">小游戏</h1>' +
-      '<p class="game-hero-sub">同屏对决，或一人练习</p>' +
+      '<p class="game-hero-sub">同屏对决，或一人练习 · 共 ' +
+      games.length +
+      ' 款</p>' +
       '</section>' +
       '<div class="feature-stack">' +
-      '<button type="button" class="feature-tile feature-tile--row" data-action="play" data-type="dice">' +
-      '<span class="feature-mark">01</span>' +
-      '<span class="feature-text"><span class="feature-label">色子比大小</span>' +
-      '<span class="feature-sub">掷骰子，点数大者胜</span></span>' +
-      '<span class="feature-chevron">›</span></button>' +
-      '<button type="button" class="feature-tile feature-tile--row" data-action="play" data-type="rps">' +
-      '<span class="feature-mark">02</span>' +
-      '<span class="feature-text"><span class="feature-label">猜拳对战</span>' +
-      '<span class="feature-sub">石头剪刀布，同屏对决</span></span>' +
-      '<span class="feature-chevron">›</span></button>' +
-      '<button type="button" class="feature-tile feature-tile--row" data-action="truth">' +
-      '<span class="feature-mark">03</span>' +
-      '<span class="feature-text"><span class="feature-label">真心话老虎机</span>' +
-      '<span class="feature-sub">' +
-      truthCount +
-      ' 题滚动抽取</span></span>' +
-      '<span class="feature-chevron">›</span></button>' +
+      games
+        .map(function (g) {
+          return (
+            '<button type="button" class="feature-tile feature-tile--row" data-action="' +
+            g.action +
+            '"' +
+            (g.type ? ' data-type="' + g.type + '"' : '') +
+            '>' +
+            '<span class="feature-mark">' +
+            g.mark +
+            '</span>' +
+            '<span class="feature-text"><span class="feature-label">' +
+            escapeHtml(g.label) +
+            '</span>' +
+            '<span class="feature-sub">' +
+            escapeHtml(g.sub) +
+            '</span></span>' +
+            '<span class="feature-chevron">›</span></button>'
+          );
+        })
+        .join('') +
       '</div></div>';
 
     root.addEventListener('click', function (e) {
@@ -1973,11 +2037,19 @@
         return;
       }
       if (action === 'play') {
-        navigate('#/play?type=' + encodeURIComponent(t.getAttribute('data-type')));
+        navigate(
+          '#/play?type=' + encodeURIComponent(t.getAttribute('data-type'))
+        );
         return;
       }
       if (action === 'truth') {
         navigate('#/truth');
+        return;
+      }
+      if (action === 'mini') {
+        navigate(
+          '#/mini?type=' + encodeURIComponent(t.getAttribute('data-type'))
+        );
       }
     });
   }
@@ -2237,6 +2309,499 @@
       }
       if (action === 'rps') {
         rpsPick(t.getAttribute('data-who'), t.getAttribute('data-choice'));
+      }
+    });
+  }
+
+  function renderMini(root, query) {
+    var type = (query && query.type) || 'pay';
+    var allowed = { pay: 1, spin: 1, reaction: 1, guess: 1, memory: 1 };
+    if (!allowed[type]) type = 'pay';
+    var timers = [];
+    function clearTimers() {
+      timers.forEach(clearTimeout);
+      timers = [];
+    }
+    state.pageCleanup = clearTimers;
+
+    var titles = {
+      pay: '今天谁请客',
+      spin: '甜蜜转盘',
+      reaction: '手速挑战',
+      guess: '猜数字',
+      memory: '甜蜜翻牌'
+    };
+    var subs = {
+      pay: '抛一下，今天谁买单',
+      spin: '转到什么就做什么',
+      reaction: '粉色亮起立刻点下去',
+      guess: '系统想一个数，你来猜',
+      memory: '翻开两张，找出相同的一对'
+    };
+
+    if (type === 'pay') {
+      var flipping = false;
+      var side = '';
+      var result = '';
+      function paintPay() {
+        root.innerHTML =
+          '<div class="page mini-page">' +
+          navBack('小游戏') +
+          '<div class="game-hero-title">' +
+          titles.pay +
+          '</div>' +
+          '<div class="game-hero-sub">' +
+          subs.pay +
+          '</div>' +
+          '<div class="coin-stage">' +
+          '<div class="coin' +
+          (flipping ? ' is-flip' : '') +
+          (side ? ' is-' + side : '') +
+          '">' +
+          '<div class="coin-face coin-front">我</div>' +
+          '<div class="coin-face coin-back">你</div></div></div>' +
+          (result
+            ? '<div class="game-result">' + escapeHtml(result) + '</div>'
+            : '<div class="mini-hint">正面「我请客」· 反面「你请客」</div>') +
+          '<div class="sticky-footer">' +
+          '<button type="button" class="btn-primary" data-action="flip"' +
+          (flipping ? ' disabled' : '') +
+          '>' +
+          (flipping ? '抛掷中…' : result ? '再抛一次' : '抛硬币') +
+          '</button></div></div>';
+      }
+      paintPay();
+      root.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-action]');
+        if (!t) return;
+        if (t.getAttribute('data-action') === 'back') {
+          navigate('#/games');
+          return;
+        }
+        if (t.getAttribute('data-action') === 'flip') {
+          if (flipping) return;
+          flipping = true;
+          result = '';
+          side = '';
+          paintPay();
+          clearTimers();
+          timers.push(
+            setTimeout(function () {
+              side = Math.random() < 0.5 ? 'front' : 'back';
+              result = side === 'front' ? '今天我请客' : '今天你请客';
+              flipping = false;
+              paintPay();
+            }, 1200)
+          );
+        }
+      });
+      return;
+    }
+
+    if (type === 'spin') {
+      var prizes = [
+        '请对方喝一杯',
+        '拥抱十秒',
+        '说一句情话',
+        '再转一次',
+        '今天你说了算',
+        '拍一张合照',
+        '分享一件小事',
+        '免做家务一次'
+      ];
+      var spinning = false;
+      var angle = 0;
+      var prize = '';
+      var seg = 360 / prizes.length;
+      function paintSpin() {
+        var labels = prizes
+          .map(function (p, i) {
+            var a = i * seg + seg / 2;
+            return (
+              '<div class="wheel-label" style="transform:rotate(' +
+              a +
+              'deg) translateY(-78px) rotate(' +
+              -a +
+              'deg)">' +
+              escapeHtml(p) +
+              '</div>'
+            );
+          })
+          .join('');
+        root.innerHTML =
+          '<div class="page mini-page">' +
+          navBack('小游戏') +
+          '<div class="game-hero-title">' +
+          titles.spin +
+          '</div>' +
+          '<div class="game-hero-sub">' +
+          subs.spin +
+          '</div>' +
+          '<div class="wheel-wrap">' +
+          '<div class="wheel-pointer"></div>' +
+          '<div class="wheel" id="mini-wheel" style="transform:rotate(' +
+          angle +
+          'deg)">' +
+          labels +
+          '</div></div>' +
+          (prize
+            ? '<div class="game-result">' + escapeHtml(prize) + '</div>'
+            : '<div class="mini-hint">指针停在哪一格，就去做那件事</div>') +
+          '<div class="sticky-footer">' +
+          '<button type="button" class="btn-primary" data-action="spin"' +
+          (spinning ? ' disabled' : '') +
+          '>' +
+          (spinning ? '旋转中…' : prize ? '再转一次' : '转动转盘') +
+          '</button></div></div>';
+      }
+      paintSpin();
+      root.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-action]');
+        if (!t) return;
+        if (t.getAttribute('data-action') === 'back') {
+          navigate('#/games');
+          return;
+        }
+        if (t.getAttribute('data-action') === 'spin') {
+          if (spinning) return;
+          spinning = true;
+          prize = '';
+          paintSpin();
+          var idx = Math.floor(Math.random() * prizes.length);
+          var extra = 4 + Math.floor(Math.random() * 3);
+          var target =
+            angle +
+            extra * 360 +
+            (360 - (idx * seg + seg / 2)) -
+            (angle % 360);
+          angle = target;
+          var wheel = root.querySelector('#mini-wheel');
+          if (wheel) {
+            wheel.style.transition =
+              'transform 3.4s cubic-bezier(0.12, 0.75, 0.12, 1)';
+            wheel.style.transform = 'rotate(' + angle + 'deg)';
+          }
+          clearTimers();
+          timers.push(
+            setTimeout(function () {
+              spinning = false;
+              prize = prizes[idx];
+              paintSpin();
+            }, 3500)
+          );
+        }
+      });
+      return;
+    }
+
+    if (type === 'reaction') {
+      var phase = 'idle'; // idle | wait | go | done
+      var startedAt = 0;
+      var waitTimer = null;
+      var best = null;
+      var lastMs = null;
+      var early = false;
+      function paintReaction() {
+        var msg = '准备好后点「开始」';
+        if (phase === 'wait') msg = '等粉色亮起…不要提前点';
+        if (phase === 'go') msg = '就是现在！点！';
+        if (phase === 'done' && early) msg = '太早了，重新来';
+        if (phase === 'done' && !early && lastMs != null) {
+          msg = '反应 ' + lastMs + ' ms';
+        }
+        root.innerHTML =
+          '<div class="page mini-page">' +
+          navBack('小游戏') +
+          '<div class="game-hero-title">' +
+          titles.reaction +
+          '</div>' +
+          '<div class="game-hero-sub">' +
+          subs.reaction +
+          '</div>' +
+          '<button type="button" class="react-pad is-' +
+          phase +
+          '" data-action="tap">' +
+          '<span class="react-msg">' +
+          escapeHtml(msg) +
+          '</span></button>' +
+          (best != null
+            ? '<div class="mini-hint">本局最佳 ' + best + ' ms</div>'
+            : '<div class="mini-hint">亮起后再点，越快越好</div>') +
+          '<div class="sticky-footer">' +
+          '<button type="button" class="btn-primary" data-action="start"' +
+          (phase === 'wait' || phase === 'go' ? ' disabled' : '') +
+          '>开始</button></div></div>';
+      }
+      function armWait() {
+        phase = 'wait';
+        early = false;
+        lastMs = null;
+        paintReaction();
+        if (waitTimer) clearTimeout(waitTimer);
+        waitTimer = setTimeout(function () {
+          phase = 'go';
+          startedAt = Date.now();
+          paintReaction();
+        }, 900 + Math.floor(Math.random() * 2200));
+        timers.push(waitTimer);
+      }
+      paintReaction();
+      root.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-action]');
+        if (!t) return;
+        var action = t.getAttribute('data-action');
+        if (action === 'back') {
+          if (waitTimer) clearTimeout(waitTimer);
+          navigate('#/games');
+          return;
+        }
+        if (action === 'start') {
+          if (phase === 'wait' || phase === 'go') return;
+          armWait();
+          return;
+        }
+        if (action === 'tap') {
+          if (phase === 'wait') {
+            if (waitTimer) clearTimeout(waitTimer);
+            phase = 'done';
+            early = true;
+            paintReaction();
+            return;
+          }
+          if (phase === 'go') {
+            lastMs = Date.now() - startedAt;
+            if (best == null || lastMs < best) best = lastMs;
+            phase = 'done';
+            early = false;
+            paintReaction();
+          }
+        }
+      });
+      return;
+    }
+
+    if (type === 'guess') {
+      var secret = 1 + Math.floor(Math.random() * 50);
+      var tries = 0;
+      var hint = '想好一个 1～50 的数，开始猜吧';
+      var done = false;
+      var history = [];
+      function paintGuess() {
+        root.innerHTML =
+          '<div class="page mini-page">' +
+          navBack('小游戏') +
+          '<div class="game-hero-title">' +
+          titles.guess +
+          '</div>' +
+          '<div class="game-hero-sub">' +
+          subs.guess +
+          '</div>' +
+          '<div class="guess-panel">' +
+          '<div class="guess-hint">' +
+          escapeHtml(hint) +
+          '</div>' +
+          '<div class="guess-meta">已猜 ' +
+          tries +
+          ' 次</div>' +
+          (history.length
+            ? '<div class="guess-log">' +
+              history
+                .map(function (h) {
+                  return '<span>' + escapeHtml(h) + '</span>';
+                })
+                .join('') +
+              '</div>'
+            : '') +
+          (done
+            ? ''
+            : '<div class="guess-row">' +
+              '<input type="number" id="guess-input" class="guess-input" min="1" max="50" placeholder="输入数字" inputmode="numeric">' +
+              '<button type="button" class="act-btn" data-action="submit">猜</button></div>') +
+          '</div>' +
+          '<div class="sticky-footer">' +
+          '<button type="button" class="btn-primary" data-action="again">' +
+          (done ? '再来一局' : '换个数重开') +
+          '</button></div></div>';
+      }
+      function resetGuess() {
+        secret = 1 + Math.floor(Math.random() * 50);
+        tries = 0;
+        done = false;
+        history = [];
+        hint = '想好一个 1～50 的数，开始猜吧';
+        paintGuess();
+      }
+      paintGuess();
+      root.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-action]');
+        if (!t) return;
+        var action = t.getAttribute('data-action');
+        if (action === 'back') {
+          navigate('#/games');
+          return;
+        }
+        if (action === 'again') {
+          resetGuess();
+          return;
+        }
+        if (action === 'submit') {
+          if (done) return;
+          var input = root.querySelector('#guess-input');
+          var n = input ? Number(input.value) : NaN;
+          if (!n || n < 1 || n > 50) {
+            toast('请输入 1～50 的整数');
+            return;
+          }
+          tries += 1;
+          if (n === secret) {
+            done = true;
+            hint = '猜对了！答案是 ' + secret + '，用了 ' + tries + ' 次';
+            history.unshift(n + ' ✓');
+          } else if (n < secret) {
+            hint = '太小了，再大一点';
+            history.unshift(n + ' ↑');
+          } else {
+            hint = '太大了，再小一点';
+            history.unshift(n + ' ↓');
+          }
+          history = history.slice(0, 8);
+          paintGuess();
+        }
+      });
+      return;
+    }
+
+    // memory
+    var icons = ['拿', '美', '摩', '冰', '热', '茶'];
+    var deck = [];
+    var flipped = [];
+    var lock = false;
+    var moves = 0;
+    var matched = 0;
+    var doneMem = false;
+
+    function shuffle(arr) {
+      var a = arr.slice();
+      for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = a[i];
+        a[i] = a[j];
+        a[j] = tmp;
+      }
+      return a;
+    }
+
+    function buildDeck() {
+      deck = shuffle(
+        icons.concat(icons).map(function (label, i) {
+          return {
+            id: i + '_' + label,
+            label: label,
+            open: false,
+            done: false
+          };
+        })
+      );
+      flipped = [];
+      lock = false;
+      moves = 0;
+      matched = 0;
+      doneMem = false;
+    }
+
+    function paintMemory() {
+      root.innerHTML =
+        '<div class="page mini-page">' +
+        navBack('小游戏') +
+        '<div class="game-hero-title">' +
+        titles.memory +
+        '</div>' +
+        '<div class="game-hero-sub">' +
+        subs.memory +
+        '</div>' +
+        '<div class="memory-meta">步数 ' +
+        moves +
+        ' · 已配对 ' +
+        matched +
+        '/' +
+        icons.length +
+        '</div>' +
+        '<div class="memory-grid">' +
+        deck
+          .map(function (card, idx) {
+            var show = card.open || card.done;
+            return (
+              '<button type="button" class="memory-card' +
+              (show ? ' is-open' : '') +
+              (card.done ? ' is-done' : '') +
+              '" data-action="flip" data-index="' +
+              idx +
+              '"' +
+              (card.done || lock ? ' disabled' : '') +
+              '>' +
+              '<span class="memory-back">?</span>' +
+              '<span class="memory-front">' +
+              escapeHtml(card.label) +
+              '</span></button>'
+            );
+          })
+          .join('') +
+        '</div>' +
+        (doneMem
+          ? '<div class="game-result">全部配对成功！共 ' + moves + ' 步</div>'
+          : '') +
+        '<div class="sticky-footer">' +
+        '<button type="button" class="btn-primary" data-action="restart">重新开始</button></div></div>';
+    }
+
+    buildDeck();
+    paintMemory();
+    root.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-action]');
+      if (!t) return;
+      var action = t.getAttribute('data-action');
+      if (action === 'back') {
+        navigate('#/games');
+        return;
+      }
+      if (action === 'restart') {
+        clearTimers();
+        buildDeck();
+        paintMemory();
+        return;
+      }
+      if (action === 'flip') {
+        if (lock || doneMem) return;
+        var idx = Number(t.getAttribute('data-index'));
+        var card = deck[idx];
+        if (!card || card.open || card.done) return;
+        card.open = true;
+        flipped.push(idx);
+        paintMemory();
+        if (flipped.length < 2) return;
+        moves += 1;
+        var a = deck[flipped[0]];
+        var b = deck[flipped[1]];
+        if (a.label === b.label) {
+          a.done = true;
+          b.done = true;
+          flipped = [];
+          matched += 1;
+          if (matched >= icons.length) doneMem = true;
+          paintMemory();
+        } else {
+          lock = true;
+          paintMemory();
+          timers.push(
+            setTimeout(function () {
+              a.open = false;
+              b.open = false;
+              flipped = [];
+              lock = false;
+              paintMemory();
+            }, 700)
+          );
+        }
       }
     });
   }
@@ -2661,6 +3226,9 @@
         break;
       case '/play':
         renderPlay(root, route.query);
+        break;
+      case '/mini':
+        renderMini(root, route.query);
         break;
       case '/truth':
         renderTruth(root);
