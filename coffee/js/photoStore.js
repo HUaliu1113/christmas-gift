@@ -298,12 +298,40 @@
     });
   }
 
+  function removeAlbumEntry(id) {
+    if (!id) return Promise.reject(new Error('无效记录'));
+    function attempt(retriesLeft) {
+      return fetchAlbum()
+        .then(function (items) {
+          var next = (items || []).filter(function (m) {
+            return m && m.id !== id;
+          });
+          if (next.length === (items || []).length) {
+            throw new Error('记录不存在或已删除');
+          }
+          return saveAlbum(next);
+        })
+        .catch(function (err) {
+          if (retriesLeft > 0 && String(err.message || '').indexOf('不存在') < 0) {
+            return new Promise(function (resolve) {
+              setTimeout(resolve, 280 + Math.random() * 400);
+            }).then(function () {
+              return attempt(retriesLeft - 1);
+            });
+          }
+          throw err;
+        });
+    }
+    return attempt(2);
+  }
+
   global.PhotoStore = {
     uploadFeedbackImages: uploadFeedbackImages,
     getPhoto: getPhoto,
     viewerUrl: viewerUrl,
     fetchAlbum: fetchAlbum,
     publishAlbumEntry: publishAlbumEntry,
+    removeAlbumEntry: removeAlbumEntry,
     readCache: readCache,
     MAX_NOTE: MAX_NOTE,
     MAX_NAME: MAX_NAME,

@@ -1494,7 +1494,10 @@
               : '') +
             '<div class="rec-photos album-photos">' +
             thumbs +
-            '</div></article>'
+            '</div>' +
+            '<button type="button" class="rec-del" data-action="delete" data-id="' +
+            escapeHtml(item.id || '') +
+            '">删除</button></article>'
           );
         })
         .join('');
@@ -1583,6 +1586,31 @@
         navigate('#/feedback');
         return;
       }
+      if (action === 'delete') {
+        var aid = t.getAttribute('data-id');
+        if (!aid || !store) return;
+        confirmModal({
+          title: '删除拍照记录',
+          content: '确定删除这条拍照记录吗？删除后所有人都看不见。'
+        }).then(function (ok) {
+          if (!ok) return;
+          showLoading('删除中…');
+          store
+            .removeAlbumEntry(aid)
+            .then(function (list) {
+              hideLoading();
+              album = list;
+              toast('已删除');
+              paint(list, '共 ' + list.length + ' 条');
+              loadThumbs(list);
+            })
+            .catch(function (err) {
+              hideLoading();
+              toast((err && err.message) || '删除失败');
+            });
+        });
+        return;
+      }
       if (action === 'open-photo') {
         var pid = t.getAttribute('data-id');
         if (!pid) return;
@@ -1626,7 +1654,10 @@
             '</span></div>' +
             '<p class="board-item-text">' +
             escapeHtml(m.text || '') +
-            '</p></article>'
+            '</p>' +
+            '<button type="button" class="rec-del" data-action="delete" data-id="' +
+            escapeHtml(m.id || '') +
+            '">删除</button></article>'
           );
         })
         .join('');
@@ -1727,6 +1758,30 @@
       }
       if (action === 'refresh') {
         load();
+        return;
+      }
+      if (action === 'delete') {
+        var mid = t.getAttribute('data-id');
+        if (!mid || !store) return;
+        confirmModal({
+          title: '删除留言',
+          content: '确定删除这条留言吗？删除后所有人都看不见。'
+        }).then(function (ok) {
+          if (!ok) return;
+          showLoading('删除中…');
+          store
+            .removeMessage(mid)
+            .then(function (list) {
+              hideLoading();
+              items = list;
+              toast('已删除');
+              paint(list, '共 ' + list.length + ' 条留言');
+            })
+            .catch(function (err) {
+              hideLoading();
+              toast((err && err.message) || '删除失败');
+            });
+        });
       }
     });
 

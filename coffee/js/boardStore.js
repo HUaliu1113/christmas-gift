@@ -150,9 +150,37 @@
     });
   }
 
+  function removeMessage(id) {
+    if (!id) return Promise.reject(new Error('无效留言'));
+    function attempt(retriesLeft) {
+      return fetchWall()
+        .then(function (items) {
+          var next = (items || []).filter(function (m) {
+            return m && m.id !== id;
+          });
+          if (next.length === (items || []).length) {
+            throw new Error('留言不存在或已删除');
+          }
+          return saveWall(next);
+        })
+        .catch(function (err) {
+          if (retriesLeft > 0 && String(err.message || '').indexOf('不存在') < 0) {
+            return new Promise(function (resolve) {
+              setTimeout(resolve, 280 + Math.random() * 400);
+            }).then(function () {
+              return attempt(retriesLeft - 1);
+            });
+          }
+          throw err;
+        });
+    }
+    return attempt(2);
+  }
+
   global.BoardStore = {
     fetchWall: fetchWall,
     postMessage: postMessage,
+    removeMessage: removeMessage,
     readCache: readCache,
     MAX_TEXT: MAX_TEXT,
     MAX_NAME: MAX_NAME
