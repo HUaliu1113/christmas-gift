@@ -875,22 +875,6 @@
       '<p class="hero-kicker">Hello Miss Han</p>' +
       '<h1 class="hero-title">小韩今天想喝什么？</h1>' +
       '</div></div>' +
-      '<button type="button" class="countdown-strip" data-action="edit-countdown">' +
-      '<div class="countdown-item' +
-      (meetItem.highlight ? ' is-today' : '') +
-      '"><span class="countdown-label">' +
-      escapeHtml(meetItem.label) +
-      '</span><span class="countdown-value">' +
-      escapeHtml(meetItem.text) +
-      '</span></div>' +
-      '<div class="countdown-divider" aria-hidden="true"></div>' +
-      '<div class="countdown-item' +
-      (anniItem.highlight ? ' is-today' : '') +
-      '"><span class="countdown-label">' +
-      escapeHtml(anniItem.label) +
-      '</span><span class="countdown-value">' +
-      escapeHtml(anniItem.text) +
-      '</span></div></button>' +
       '<div class="feature-grid">' +
       '<button type="button" class="feature-tile feature-tile--accent" data-action="random" id="random-btn">' +
       '<span class="feature-mark" aria-hidden="true">✦</span>' +
@@ -925,6 +909,26 @@
       '<span class="feature-label">换个任务</span>' +
       '<span class="feature-sub">重抽今日小任务</span>' +
       '</button>' +
+      '<button type="button" class="feature-tile feature-tile--line feature-tile--countdown' +
+      (meetItem.highlight ? ' is-today' : '') +
+      '" data-action="edit-countdown">' +
+      '<span class="feature-mark feature-mark--muted" aria-hidden="true">日</span>' +
+      '<span class="feature-label">' +
+      escapeHtml(meetItem.label) +
+      '</span>' +
+      '<span class="feature-sub">' +
+      escapeHtml(meetItem.text) +
+      '</span></button>' +
+      '<button type="button" class="feature-tile feature-tile--line feature-tile--countdown' +
+      (anniItem.highlight ? ' is-today' : '') +
+      '" data-action="edit-countdown">' +
+      '<span class="feature-mark feature-mark--muted" aria-hidden="true">纪</span>' +
+      '<span class="feature-label">' +
+      escapeHtml(anniItem.label) +
+      '</span>' +
+      '<span class="feature-sub">' +
+      escapeHtml(anniItem.text) +
+      '</span></button>' +
       '</div>' +
       '<div class="daily-task-card">' +
       '<div class="daily-task-kicker">今日任务</div>' +
