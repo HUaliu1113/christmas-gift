@@ -1,0 +1,23 @@
+{
+  "pages": [
+    "pages/login/login",
+    "pages/index/index",
+    "pages/products/products",
+    "pages/customize/customize",
+    "pages/confirm/confirm",
+    "pages/feedback/feedback",
+    "pages/records/records",
+    "pages/games/lobby/lobby",
+    "pages/games/play/play",
+    "pages/games/truth/truth"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#F7A8C0",
+    "navigationBarTitleText": "Hello Miss Han",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#FFF5F9",
+    "backgroundTextStyle": "dark"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

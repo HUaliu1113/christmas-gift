@@ -1,0 +1,29 @@
+<view class="page safe-bottom">
+  <view wx:if="{{!records.length}}" class="empty">暂无奖励记录</view>
+
+  <block wx:for="{{records}}" wx:key="id">
+    <view class="card">
+      <view class="head">
+        <view class="title">{{item.order.brandName}} · {{item.order.productName}}</view>
+        <view class="time">{{item.createdAt}}</view>
+      </view>
+      <view class="note" wx:if="{{item.note}}">{{item.note}}</view>
+      <view class="tag" wx:if="{{item.sentToContact}}">已发给联系人</view>
+      <view class="tag muted" wx:else>仅本地保存</view>
+      <view class="photos" wx:if="{{item.images.length}}">
+        <image
+          class="thumb"
+          wx:for="{{item.images}}"
+          wx:for-item="img"
+          wx:key="*this"
+          src="{{img}}"
+          mode="aspectFill"
+          data-urls="{{item.images}}"
+          data-src="{{img}}"
+          bindtap="onPreview"
+        />
+      </view>
+      <view class="del" data-id="{{item.id}}" bindtap="onDelete">删除</view>
+    </view>
+  </block>
+</view>

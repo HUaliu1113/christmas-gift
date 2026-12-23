@@ -1,0 +1,33 @@
+<view class="page">
+  <view class="hero">
+    <view class="hero-title">小游戏</view>
+    <view class="hero-sub">色子 · 猜拳 · 真心话</view>
+  </view>
+
+  <view class="game-list">
+    <view class="game-card" data-type="dice" bindtap="onOpenGame">
+      <view class="emoji">🎲</view>
+      <view class="meta">
+        <view class="name">色子比大小</view>
+        <view class="desc">掷骰子，点数大者胜</view>
+      </view>
+      <view class="go">›</view>
+    </view>
+    <view class="game-card" data-type="rps" bindtap="onOpenGame">
+      <view class="emoji">✌️</view>
+      <view class="meta">
+        <view class="name">猜拳对战</view>
+        <view class="desc">石头剪刀布，同屏对决</view>
+      </view>
+      <view class="go">›</view>
+    </view>
+    <view class="game-card" bindtap="onOpenTruth">
+      <view class="emoji">💬</view>
+      <view class="meta">
+        <view class="name">真心话老虎机</view>
+        <view class="desc">{{truthCount}} 题滚动抽取，停在中间即本题</view>
+      </view>
+      <view class="go">›</view>
+    </view>
+  </view>
+</view>

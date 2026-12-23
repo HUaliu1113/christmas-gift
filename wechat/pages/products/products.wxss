@@ -1,0 +1,118 @@
+.page {
+  padding: 0 0 48rpx;
+}
+
+.brand-banner {
+  margin: 24rpx 28rpx 0;
+  padding: 28rpx;
+  border-radius: 24rpx;
+  background-color: #FFFFFF;
+  border: 1rpx solid rgba(58, 35, 20, 0.08);
+  display: flex;
+  align-items: center;
+}
+
+.banner-logo {
+  width: 120rpx;
+  height: 120rpx;
+  margin-right: 24rpx;
+  flex-shrink: 0;
+  background-color: #FFFFFF;
+  border-radius: 16rpx;
+}
+
+.banner-name {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #1A120B;
+}
+
+.banner-en {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: #8A7460;
+}
+
+.banner-slogan {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: #8A7460;
+}
+
+.section-title {
+  margin: 40rpx 36rpx 20rpx;
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #1A120B;
+}
+
+.product-list {
+  padding: 0 28rpx;
+}
+
+.product-item {
+  display: flex;
+  align-items: center;
+  padding: 28rpx;
+  border-radius: 20rpx;
+  background-color: #FFFFFF;
+  border: 1rpx solid rgba(58, 35, 20, 0.12);
+  margin-bottom: 20rpx;
+}
+
+.product-icon-img {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 16rpx;
+  margin-right: 24rpx;
+  flex-shrink: 0;
+  background-color: #FFFFFF;
+}
+
+.product-body {
+  flex: 1;
+  overflow: hidden;
+}
+
+.product-top {
+  display: flex;
+  align-items: center;
+}
+
+.product-name {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1A120B;
+  margin-right: 12rpx;
+}
+
+.product-tag {
+  font-size: 20rpx;
+  padding: 4rpx 12rpx;
+  border-radius: 8rpx;
+  background-color: rgba(184, 115, 51, 0.14);
+  color: #B87333;
+}
+
+.product-desc {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #8A7460;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.product-price {
+  margin-top: 12rpx;
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #3D2314;
+}
+
+.product-arrow {
+  font-size: 44rpx;
+  color: #8A7460;
+  opacity: 0.5;
+  margin-left: 8rpx;
+}

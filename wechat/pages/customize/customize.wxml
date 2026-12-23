@@ -1,0 +1,45 @@
+<view class="page" wx:if="{{product}}">
+  <scroll-view scroll-y class="scroll" enhanced show-scrollbar="{{false}}">
+    <view class="header">
+      <image wx:if="{{product.image}}" class="header-image" src="{{product.image}}" mode="aspectFill"></image>
+      <view class="brand-chip" style="background: {{brand.color}};">{{brand.name}}</view>
+      <view class="product-name">{{product.name}}</view>
+      <view class="product-desc">{{product.desc}}</view>
+    </view>
+
+    <view class="option-block" wx:for="{{optionGroups}}" wx:key="key">
+      <view class="option-label">
+        {{item.label}}
+        <text class="required" wx:if="{{item.required}}">必选</text>
+      </view>
+      <view class="choice-row">
+        <view
+          class="choice {{selected[item.key] === choice.id ? 'active' : ''}}"
+          wx:for="{{item.choices}}"
+          wx:for-item="choice"
+          wx:key="id"
+          bindtap="onSelect"
+          data-key="{{item.key}}"
+          data-id="{{choice.id}}"
+        >{{choice.name}}</view>
+      </view>
+    </view>
+
+    <view class="option-block">
+      <view class="option-label">备注</view>
+      <textarea
+        class="remark"
+        placeholder="如：少冰多奶泡、加一份糖浆…"
+        maxlength="80"
+        value="{{remark}}"
+        bindinput="onRemarkInput"
+      />
+    </view>
+
+    <view class="scroll-spacer"></view>
+  </scroll-view>
+
+  <view class="footer safe-bottom">
+    <button class="btn-primary" bindtap="onConfirm" disabled="{{!canSubmit}}">选好了</button>
+  </view>
+</view>

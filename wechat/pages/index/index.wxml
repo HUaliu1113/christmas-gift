@@ -1,0 +1,82 @@
+<view class="page">
+  <view class="bg-glow bg-glow-a"></view>
+  <view class="bg-glow bg-glow-b"></view>
+
+  <view class="user-bar" wx:if="{{userInfo}}">
+    <image class="user-avatar" src="{{userInfo.avatarUrl || '/images/coffee-icon.jpg'}}" mode="aspectFill"></image>
+    <view class="user-name">{{userInfo.nickName}}</view>
+    <view class="user-logout" bindtap="onLogout">退出</view>
+  </view>
+
+  <view class="hero">
+    <image class="hero-logo" src="/images/coffee-icon.jpg" mode="aspectFill"></image>
+    <view class="hero-kicker">Coffee Order</view>
+    <view class="hero-title">小韩今天想喝什么？</view>
+
+    <view
+      class="random-card {{randomPressed ? 'is-pressed' : ''}} {{rolling ? 'is-busy' : ''}}"
+      bindtouchstart="onRandomPressStart"
+      bindtouchend="onRandomPressEnd"
+      bindtouchcancel="onRandomPressEnd"
+      bindtap="onRandomPick"
+    >
+      <view class="random-glow"></view>
+      <view class="random-icon-wrap">
+        <view class="random-dice">✨</view>
+      </view>
+      <view class="random-copy">
+        <view class="random-title">随机选一杯</view>
+      </view>
+      <view class="random-arrow">›</view>
+    </view>
+
+    <view class="games-card" bindtap="onOpenGames">
+      <view class="games-glow"></view>
+      <view class="games-icon-wrap">
+        <view class="games-emoji">🎮</view>
+      </view>
+      <view class="games-copy">
+        <view class="games-title">小游戏</view>
+      </view>
+      <view class="games-arrow">›</view>
+    </view>
+
+    <view class="feedback-mini" bindtap="onOpenFeedback">
+      <text class="feedback-mini-icon">📷</text>
+      <text class="feedback-mini-text">拍照奖励</text>
+    </view>
+  </view>
+
+  <view wx:if="{{loading}}" class="loading">菜单加载中…</view>
+
+  <view wx:else class="brand-grid">
+    <block wx:for="{{brands}}" wx:key="id">
+      <view class="brand-card" data-id="{{item.id}}" bindtap="onBrandTap">
+        <view class="brand-logo-wrap">
+          <image class="brand-logo" src="{{item.logo}}" mode="aspectFit"></image>
+        </view>
+        <view class="brand-name">{{item.name}}</view>
+        <view class="brand-en">{{item.enName}}</view>
+      </view>
+    </block>
+  </view>
+
+  <view class="records-entry" bindtap="onOpenRecords">查看奖励记录 ›</view>
+
+  <!-- 随机抽取动画 -->
+  <view class="roll-mask" wx:if="{{rolling}}" catchtouchmove="noop">
+    <view class="roll-panel">
+      <view class="roll-phase">{{rollPhaseLabel}}</view>
+      <view class="roll-stage {{rollHighlight ? 'is-hit' : ''}}">
+        <image
+          wx:if="{{rollLogo}}"
+          class="roll-logo"
+          src="{{rollLogo}}"
+          mode="aspectFit"
+        ></image>
+        <view class="roll-name">{{rollDisplay}}</view>
+      </view>
+      <view class="roll-hint" wx:if="{{rollHighlight}}">就是它 ✦</view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,89 @@
+.page {
+  position: relative;
+  min-height: 100vh;
+  padding: 32rpx 28rpx 48rpx;
+  overflow: hidden;
+  background: linear-gradient(180deg, #FFF7FB 0%, #FFE9F2 42%, #FFF5F9 100%);
+  box-sizing: border-box;
+}
+
+.hero {
+  position: relative;
+  z-index: 1;
+  padding: 8rpx 4rpx 8rpx;
+}
+
+.hero-title {
+  font-size: 48rpx;
+  font-weight: 700;
+  color: #5A2A3A;
+  text-shadow: 0 8rpx 24rpx rgba(255, 160, 190, 0.3);
+}
+
+.hero-sub {
+  margin-top: 12rpx;
+  font-size: 26rpx;
+  color: #C47A92;
+  line-height: 1.5;
+}
+
+.game-list {
+  position: relative;
+  z-index: 1;
+  margin-top: 36rpx;
+}
+
+.game-card {
+  display: flex;
+  align-items: center;
+  padding: 28rpx 28rpx 28rpx 24rpx;
+  margin-bottom: 20rpx;
+  border-radius: 32rpx;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1rpx solid rgba(255, 186, 210, 0.65);
+  box-shadow: 0 14rpx 36rpx rgba(232, 140, 175, 0.14);
+}
+
+.emoji {
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 24rpx;
+  background: linear-gradient(145deg, #FFB6D0, #F78FB0);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40rpx;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+  box-shadow: 0 8rpx 20rpx rgba(240, 130, 170, 0.28);
+}
+
+.meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #5A2A3A;
+}
+
+.desc {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #C47A92;
+}
+
+.go {
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 50%;
+  background: rgba(247, 168, 192, 0.28);
+  color: #E8789A;
+  font-size: 36rpx;
+  line-height: 44rpx;
+  text-align: center;
+  flex-shrink: 0;
+}

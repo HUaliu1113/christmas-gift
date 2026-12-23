@@ -1,0 +1,48 @@
+<view class="page safe-bottom">
+  <view class="card" wx:if="{{order}}">
+    <view class="card-title">本次点单</view>
+    <view class="order-line">{{order.brandName}} · {{order.productName}}</view>
+    <view class="order-sub" wx:for="{{order.selections}}" wx:key="key">
+      {{item.label}}：{{item.value}}
+    </view>
+  </view>
+  <view class="card" wx:else>
+    <view class="card-title">拍照奖励</view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">上传照片</view>
+    <view class="photo-grid">
+      <view class="photo-item" wx:for="{{images}}" wx:key="*this">
+        <image class="photo" src="{{item}}" mode="aspectFill" bindtap="onPreview" data-src="{{item}}"></image>
+        <view class="photo-del" data-index="{{index}}" catchtap="onRemoveImage">×</view>
+      </view>
+      <view class="photo-add" wx:if="{{images.length < 6}}" bindtap="onChooseImage">
+        <view class="add-plus">+</view>
+        <view class="add-text">拍照/上传</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">说点什么</view>
+    <textarea
+      class="remark"
+      placeholder="说点什么…"
+      maxlength="200"
+      value="{{note}}"
+      bindinput="onNoteInput"
+    />
+  </view>
+
+  <view class="actions">
+    <button
+      class="btn-primary"
+      bindtap="onSendEmail"
+      disabled="{{busy}}"
+      loading="{{busy}}"
+    >邮件发给建华</button>
+    <button class="btn-ghost" bindtap="onSaveRecord" disabled="{{busy}}">仅保存记录</button>
+    <button class="btn-ghost" bindtap="onSkip">返回</button>
+  </view>
+</view>

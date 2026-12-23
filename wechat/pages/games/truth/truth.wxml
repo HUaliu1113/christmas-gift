@@ -1,0 +1,38 @@
+<view class="page">
+  <view class="hero">
+    <view class="title">真心话老虎机</view>
+    <view class="sub">滚动抽题 · 共 {{total}} 题 · 抽中前题目保密</view>
+  </view>
+
+  <view class="slot-machine">
+    <view class="slot-frame">
+      <view class="slot-window">
+        <view class="slot-highlight"></view>
+        <view class="slot-reel" style="transform: translateY({{offsetY}}px); transition: {{transition}};">
+          <view
+            class="slot-item {{selectedUid === item.uid ? 'is-selected' : 'is-blurred'}}"
+            wx:for="{{reel}}"
+            wx:key="uid"
+          >
+            <text class="q-text">{{item.text}}</text>
+            <view class="frost" wx:if="{{selectedUid !== item.uid}}"></view>
+          </view>
+        </view>
+      </view>
+      <view class="slot-mask top"></view>
+      <view class="slot-mask bottom"></view>
+    </view>
+  </view>
+
+  <view class="result-card" wx:if="{{result}}">
+    <view class="result-label">抽中题目</view>
+    <view class="result-text">{{result}}</view>
+  </view>
+
+  <view class="actions">
+    <button class="spin-btn" bindtap="onSpin" disabled="{{spinning}}" loading="{{spinning}}">
+      {{spinning ? '抽取中…' : (result ? '再抽一次' : '开始抽取')}}
+    </button>
+  </view>
+
+</view>

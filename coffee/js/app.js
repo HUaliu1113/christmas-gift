@@ -1,0 +1,2320 @@
+/**
+ * Hello Miss Han — 咖啡点单 Web SPA
+ * 端口微信小程序 wechat/ → 单页 Hash 路由
+ */
+(function () {
+  'use strict';
+
+  var ASSET_BASE = new URL('../wechat/', location.href).href;
+  var USER_KEY = 'coffee_user_profile_v1';
+  var RECORDS_KEY = 'coffee_feedback_records_v1';
+  var DEFAULT_EMAIL = '1369538692@qq.com';
+  var WEB3FORMS_KEYS = [
+    '40780a5a-cfa2-47e1-b536-5c10e5c54546',
+    'd7ca9191-5279-4760-b092-c539c8160d66'
+  ];
+  var FROM_NAME = 'Hello Miss Han';
+  var ITEM_H = 60;
+  var DICE_EMOJI = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+  var RPS_MAP = { rock: '✊', scissors: '✌️', paper: '✋' };
+
+  var optionPresets = {};
+  var brands = [];
+  var menuMeta = { version: '', updatedAt: '', source: 'local' };
+  var state = {
+    currentOrder: null,
+    recipientName: '咖啡小助手',
+    recipientEmail: DEFAULT_EMAIL,
+    menuReady: false,
+    pageCleanup: null,
+    pageState: {}
+  };
+
+  /* ───────── helpers ───────── */
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function assetUrl(path) {
+    if (!path) return '';
+    if (/^(https?:|data:|blob:)/i.test(path)) return path;
+    var p = String(path).replace(/^\/+/, '');
+    return ASSET_BASE + p;
+  }
+
+  function lsGet(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (raw == null) return fallback;
+      return JSON.parse(raw);
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function lsSet(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {}
+  }
+
+  function lsRemove(key) {
+    try {
+      localStorage.removeItem(key);
+    } catch (e) {}
+  }
+
+  function pad(n) {
+    return n < 10 ? '0' + n : String(n);
+  }
+
+  function nowText() {
+    var now = new Date();
+    return (
+      now.getFullYear() +
+      '-' +
+      pad(now.getMonth() + 1) +
+      '-' +
+      pad(now.getDate()) +
+      ' ' +
+      pad(now.getHours()) +
+      ':' +
+      pad(now.getMinutes())
+    );
+  }
+
+  function sleep(ms) {
+    return new Promise(function (resolve) {
+      setTimeout(resolve, ms);
+    });
+  }
+
+  function formatPrice(price) {
+    if (price == null || price === '') return '';
+    var n = Number(price);
+    if (isNaN(n)) return '';
+    return Number.isInteger(n) ? String(n) : n.toFixed(1);
+  }
+
+  /* ───────── toast / modal / loading ───────── */
+
+  var toastEl = null;
+  var toastTimer = null;
+
+  function ensureToast() {
+    if (toastEl) return toastEl;
+    toastEl = document.createElement('div');
+    toastEl.className = 'toast';
+    document.body.appendChild(toastEl);
+    return toastEl;
+  }
+
+  function toast(msg, duration) {
+    var el = ensureToast();
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.classList.remove('show');
+    }, duration || 2000);
+  }
+
+  function confirmModal(opts) {
+    return new Promise(function (resolve) {
+      var mask = document.createElement('div');
+      mask.className = 'modal-mask';
+      mask.innerHTML =
+        '<div class="modal-box">' +
+        '<div class="modal-title">' +
+        escapeHtml(opts.title || '提示') +
+        '</div>' +
+        '<div class="modal-body">' +
+        escapeHtml(opts.content || '') +
+        '</div>' +
+        '<div class="modal-actions">' +
+        (opts.showCancel === false
+          ? ''
+          : '<button type="button" class="cancel">' +
+            escapeHtml(opts.cancelText || '取消') +
+            '</button>') +
+        '<button type="button" class="ok">' +
+        escapeHtml(opts.confirmText || '确定') +
+        '</button>' +
+        '</div></div>';
+      document.body.appendChild(mask);
+      function close(ok) {
+        mask.remove();
+        resolve(ok);
+      }
+      var okBtn = mask.querySelector('.ok');
+      var cancelBtn = mask.querySelector('.cancel');
+      okBtn.addEventListener('click', function () {
+        close(true);
+      });
+      if (cancelBtn) {
+        cancelBtn.addEventListener('click', function () {
+          close(false);
+        });
+      }
+      mask.addEventListener('click', function (e) {
+        if (e.target === mask && opts.showCancel !== false) close(false);
+      });
+    });
+  }
+
+  function pickLoveQuote() {
+    var list = Array.isArray(window.LOVE_QUOTES) ? window.LOVE_QUOTES : [];
+    if (!list.length) return '发送成功，耐心等待您的咖啡吧';
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  function formatQuoteHtml(text) {
+    return escapeHtml(text || '')
+      .split(/\n/)
+      .map(function (line) {
+        var t = line.trim();
+        if (!t) return '<span class="quote-gap"></span>';
+        if (t.charAt(0) === '/') {
+          return '<cite class="quote-cite">' + t.slice(1) + '</cite>';
+        }
+        return '<p class="quote-line">' + t + '</p>';
+      })
+      .join('');
+  }
+
+  /** 点单成功后弹出随机情话 */
+  function showLoveQuoteModal() {
+    return new Promise(function (resolve) {
+      var quote = pickLoveQuote();
+      var mask = document.createElement('div');
+      mask.className = 'modal-mask quote-mask';
+      mask.innerHTML =
+        '<div class="quote-card" role="dialog" aria-label="今日情话">' +
+        '<div class="quote-kicker">Order sent · For you</div>' +
+        '<div class="quote-title">点单成功</div>' +
+        '<div class="quote-body">' +
+        formatQuoteHtml(quote) +
+        '</div>' +
+        '<div class="quote-hint">耐心等待你的咖啡吧</div>' +
+        '<button type="button" class="btn-primary quote-ok">收下这份心意</button>' +
+        '</div>';
+      document.body.appendChild(mask);
+      function close() {
+        mask.classList.add('is-leaving');
+        setTimeout(function () {
+          mask.remove();
+          resolve();
+        }, 220);
+      }
+      mask.querySelector('.quote-ok').addEventListener('click', close);
+      mask.addEventListener('click', function (e) {
+        if (e.target === mask) close();
+      });
+    });
+  }
+
+  var loadingEl = null;
+
+  function showLoading(title) {
+    hideLoading();
+    loadingEl = document.createElement('div');
+    loadingEl.className = 'loading-mask';
+    loadingEl.innerHTML =
+      '<div class="loading-box">' + escapeHtml(title || '加载中…') + '</div>';
+    document.body.appendChild(loadingEl);
+  }
+
+  function hideLoading() {
+    if (loadingEl) {
+      loadingEl.remove();
+      loadingEl = null;
+    }
+  }
+
+  /* ───────── user / records storage ───────── */
+
+  function getUser() {
+    var user = lsGet(USER_KEY, null);
+    if (user && user.nickName) return user;
+    return null;
+  }
+
+  function saveUser(user) {
+    var profile = {
+      nickName: (user.nickName || '').trim(),
+      avatarUrl: user.avatarUrl || '',
+      loginAt: user.loginAt || Date.now()
+    };
+    lsSet(USER_KEY, profile);
+    return profile;
+  }
+
+  function clearUser() {
+    lsRemove(USER_KEY);
+  }
+
+  function isLoggedIn() {
+    var user = getUser();
+    return !!(user && user.nickName);
+  }
+
+  function getRecords() {
+    var list = lsGet(RECORDS_KEY, []);
+    return Array.isArray(list) ? list : [];
+  }
+
+  function addRecord(record) {
+    var list = getRecords();
+    list.unshift(record);
+    lsSet(RECORDS_KEY, list.slice(0, 50));
+    return record;
+  }
+
+  function removeRecord(id) {
+    lsSet(
+      RECORDS_KEY,
+      getRecords().filter(function (r) {
+        return r.id !== id;
+      })
+    );
+  }
+
+  /* ───────── menu helpers ───────── */
+
+  function isValidMenu(menu) {
+    return !!(
+      menu &&
+      typeof menu === 'object' &&
+      Array.isArray(menu.brands) &&
+      menu.brands.length > 0 &&
+      menu.optionPresets &&
+      typeof menu.optionPresets === 'object'
+    );
+  }
+
+  function applyMenu(menu, source) {
+    if (!isValidMenu(menu)) return false;
+    optionPresets = menu.optionPresets;
+    brands = menu.brands;
+    menuMeta = {
+      version: menu.version || '',
+      updatedAt: menu.updatedAt || '',
+      source: source || 'local',
+      defaultRecipientName: menu.defaultRecipientName || '',
+      remoteMenuUrl: menu.remoteMenuUrl || ''
+    };
+    return true;
+  }
+
+  function getBrands() {
+    return brands;
+  }
+
+  function getBrandById(brandId) {
+    return brands.find(function (b) {
+      return b.id === brandId;
+    }) || null;
+  }
+
+  function getProduct(brandId, productId) {
+    var brand = getBrandById(brandId);
+    if (!brand) return null;
+    var product = (brand.products || []).find(function (p) {
+      return p.id === productId;
+    });
+    if (!product) return null;
+    return { brand: brand, product: product };
+  }
+
+  function buildOptionGroups(optionKeys) {
+    return (optionKeys || [])
+      .map(function (key) {
+        return optionPresets[key];
+      })
+      .filter(Boolean)
+      .map(function (group) {
+        return Object.assign({}, group, {
+          choices: (group.choices || []).map(function (c) {
+            return Object.assign({}, c);
+          })
+        });
+      });
+  }
+
+  function buildOrderText(order, recipientName, recipientEmail) {
+    var lines = [
+      '【Hello Miss Han】',
+      '微信接收人：' + (recipientName || '')
+    ];
+    if (recipientEmail) {
+      lines.push('邮箱：' + recipientEmail);
+    }
+    lines.push(
+      '品牌：' + order.brandName,
+      '产品：' + order.productName,
+      '—— 定制 ——'
+    );
+    (order.selections || []).forEach(function (s) {
+      lines.push(s.label + '：' + s.value);
+    });
+    if (order.remark) {
+      lines.push('备注：' + order.remark);
+    }
+    lines.push('时间：' + order.createdAt);
+    return lines.join('\n');
+  }
+
+  function pickRandom(list) {
+    if (!list || !list.length) return null;
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  /* ───────── email (Web3Forms, no cloud upload) ───────── */
+
+  function postWeb3Forms(accessKey, body) {
+    return fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: JSON.stringify(Object.assign({ access_key: accessKey }, body))
+    }).then(function (res) {
+      return res.json().then(function (data) {
+        var ok =
+          res.ok && (data.success === true || data.success === 'true');
+        if (ok) return { channel: 'web3forms', data: data };
+        throw new Error(
+          (data && data.message) || '接口返回失败（HTTP ' + res.status + '）'
+        );
+      });
+    });
+  }
+
+  function submitFast(body) {
+    var keys = WEB3FORMS_KEYS.filter(Boolean);
+    if (!keys.length) {
+      return Promise.reject(new Error('未配置 Web3Forms access_key'));
+    }
+    return new Promise(function (resolve, reject) {
+      var pending = keys.length;
+      var lastErr = null;
+      var done = false;
+      keys.forEach(function (key) {
+        postWeb3Forms(key, body)
+          .then(function (hit) {
+            if (done) return;
+            done = true;
+            resolve({
+              channels: hit.channel,
+              data: hit.data,
+              submitId: hit.channel
+            });
+          })
+          .catch(function (err) {
+            lastErr = err;
+            pending -= 1;
+            if (!done && pending === 0) {
+              reject(lastErr || new Error('邮件发送失败'));
+            }
+          });
+      });
+    });
+  }
+
+  function sendOrderEmail(options) {
+    var imageCount = (options.images || []).filter(Boolean).length;
+    var stamp = Date.now().toString().slice(-8);
+    var when = new Date().toLocaleString('zh-CN', { hour12: false });
+    var baseSubject = options.subject || '【Hello Miss Han】';
+    var textSubject = baseSubject + ' #' + stamp;
+    var message = String(options.body || '');
+    var fields = options.fields || {};
+
+    var finalMessage = message;
+    if (imageCount > 0) {
+      finalMessage =
+        message +
+        '\n\n（共 ' +
+        imageCount +
+        ' 张照片已保存在本地记录，邮件未附图片链接）';
+    }
+
+    var body = Object.assign(
+      {
+        subject: textSubject,
+        from_name: FROM_NAME,
+        时间: when,
+        message: finalMessage
+      },
+      fields
+    );
+    if (imageCount > 0) {
+      body.照片数 = String(imageCount);
+    }
+
+    return submitFast(body).then(function (result) {
+      return {
+        result: result,
+        photoUploaded: 0,
+        photoLocal: imageCount,
+        subject: textSubject,
+        channels: result.channels || '',
+        submitId: result.submitId || ''
+      };
+    });
+  }
+
+  /* ───────── router ───────── */
+
+  function parseHash() {
+    var raw = (location.hash || '#/home').replace(/^#/, '');
+    if (!raw || raw === '/') raw = '/home';
+    var qIdx = raw.indexOf('?');
+    var path = qIdx >= 0 ? raw.slice(0, qIdx) : raw;
+    var queryStr = qIdx >= 0 ? raw.slice(qIdx + 1) : '';
+    var query = {};
+    if (queryStr) {
+      queryStr.split('&').forEach(function (pair) {
+        var kv = pair.split('=');
+        var k = decodeURIComponent(kv[0] || '');
+        var v = decodeURIComponent(kv[1] || '');
+        if (k) query[k] = v;
+      });
+    }
+    path = path.replace(/\/+$/, '') || '/home';
+    if (path.charAt(0) !== '/') path = '/' + path;
+    return { path: path, query: query };
+  }
+
+  function navigate(hash) {
+    if (hash.charAt(0) !== '#') hash = '#' + hash;
+    if (location.hash === hash) {
+      render();
+    } else {
+      location.hash = hash;
+    }
+  }
+
+  function backOr(fallback) {
+    if (history.length > 1) {
+      history.back();
+    } else {
+      navigate(fallback || '#/home');
+    }
+  }
+
+  function requireAuth(route) {
+    if (route.path === '/login') return true;
+    if (!isLoggedIn()) {
+      navigate('#/login');
+      return false;
+    }
+    return true;
+  }
+
+  function cleanupPage() {
+    if (typeof state.pageCleanup === 'function') {
+      try {
+        state.pageCleanup();
+      } catch (e) {}
+    }
+    state.pageCleanup = null;
+    state.pageState = {};
+  }
+
+  /* ───────── shared UI bits ───────── */
+
+  function navBack(label) {
+    return (
+      '<button type="button" class="nav-back" data-action="back">' +
+      '‹ ' +
+      escapeHtml(label || '返回') +
+      '</button>'
+    );
+  }
+
+  function glows() {
+    return '<div class="bg-glow bg-glow-a"></div><div class="bg-glow bg-glow-b"></div>';
+  }
+
+  function defaultAvatar() {
+    return assetUrl('/images/coffee-icon.jpg');
+  }
+
+  /* ───────── pages ───────── */
+
+  function renderLogin(root) {
+    if (isLoggedIn()) {
+      navigate('#/home');
+      return;
+    }
+    var draft = state.pageState;
+    if (!draft.nickName && !draft._init) {
+      var u = getUser();
+      draft.nickName = (u && u.nickName) || '';
+      draft.avatarUrl = (u && u.avatarUrl) || '';
+      draft._init = true;
+    }
+
+    root.innerHTML =
+      '<div class="page login-page">' +
+      glows() +
+      '<img class="logo" src="' +
+      escapeHtml(defaultAvatar()) +
+      '" alt="">' +
+      '<div class="brand">Hello Miss Han</div>' +
+      '<div class="slogan">登录后开始点单</div>' +
+      '<div class="login-form">' +
+      '<div class="avatar-pick" data-action="pick-avatar">' +
+      '<img src="' +
+      escapeHtml(draft.avatarUrl || defaultAvatar()) +
+      '" alt="">' +
+      '<div class="avatar-tip">点击选择头像</div>' +
+      '</div>' +
+      '<div class="field">' +
+      '<div class="label">昵称</div>' +
+      '<input type="text" maxlength="32" placeholder="点击填写昵称" id="login-nick" value="' +
+      escapeHtml(draft.nickName || '') +
+      '">' +
+      '</div>' +
+      '<button type="button" class="btn-primary" data-action="login" id="login-btn">登录进入</button>' +
+      '<div class="legal">登录即表示同意使用本应用</div>' +
+      '</div></div>';
+
+    var fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'image/*';
+    fileInput.style.display = 'none';
+    root.appendChild(fileInput);
+
+    root.querySelector('[data-action="pick-avatar"]').addEventListener('click', function () {
+      fileInput.click();
+    });
+
+    fileInput.addEventListener('change', function () {
+      var file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        draft.avatarUrl = reader.result;
+        var img = root.querySelector('.avatar-pick img');
+        if (img) img.src = draft.avatarUrl;
+      };
+      reader.readAsDataURL(file);
+      fileInput.value = '';
+    });
+
+    var nickInput = root.querySelector('#login-nick');
+    nickInput.addEventListener('input', function () {
+      draft.nickName = nickInput.value;
+    });
+
+    root.querySelector('[data-action="login"]').addEventListener('click', function () {
+      var nickName = (nickInput.value || '').trim();
+      if (!nickName) {
+        toast('请填写昵称');
+        return;
+      }
+      saveUser({
+        nickName: nickName,
+        avatarUrl: draft.avatarUrl || '',
+        loginAt: Date.now()
+      });
+      toast('登录成功');
+      setTimeout(function () {
+        navigate('#/home');
+      }, 400);
+    });
+  }
+
+  function renderHome(root) {
+    var user = getUser();
+    var brandList = getBrands() || [];
+    var avatar = (user && user.avatarUrl) || defaultAvatar();
+
+    var brandHtml = brandList
+      .map(function (b) {
+        return (
+          '<button type="button" class="brand-card" data-action="brand" data-id="' +
+          escapeHtml(b.id) +
+          '">' +
+          '<div class="brand-logo-wrap"><img src="' +
+          escapeHtml(assetUrl(b.logo)) +
+          '" alt=""></div>' +
+          '<div class="brand-name">' +
+          escapeHtml(b.name) +
+          '</div>' +
+          '<div class="brand-en">' +
+          escapeHtml(b.enName || '') +
+          '</div></button>'
+        );
+      })
+      .join('');
+
+    root.innerHTML =
+      '<div class="page home-page">' +
+      glows() +
+      '<header class="user-bar">' +
+      '<img class="user-avatar" src="' +
+      escapeHtml(avatar) +
+      '" alt="">' +
+      '<div class="user-name">' +
+      escapeHtml((user && user.nickName) || '') +
+      '</div>' +
+      '<button type="button" class="user-logout" data-action="logout">退出</button>' +
+      '</header>' +
+      '<section class="hero">' +
+      '<div class="hero-brand">' +
+      '<img class="hero-logo" src="' +
+      escapeHtml(defaultAvatar()) +
+      '" alt="">' +
+      '<div class="hero-copy">' +
+      '<p class="hero-kicker">Hello Miss Han</p>' +
+      '<h1 class="hero-title">小韩今天想喝什么？</h1>' +
+      '</div></div>' +
+      '<div class="feature-grid">' +
+      '<button type="button" class="feature-tile feature-tile--accent" data-action="random" id="random-btn">' +
+      '<span class="feature-mark" aria-hidden="true">✦</span>' +
+      '<span class="feature-label">随机选一杯</span>' +
+      '<span class="feature-sub">交给运气</span>' +
+      '</button>' +
+      '<button type="button" class="feature-tile feature-tile--soft" data-action="games">' +
+      '<span class="feature-mark" aria-hidden="true">◈</span>' +
+      '<span class="feature-label">小游戏</span>' +
+      '<span class="feature-sub">色子 · 猜拳 · 真心话</span>' +
+      '</button>' +
+      '<button type="button" class="feature-tile feature-tile--line" data-action="feedback">' +
+      '<span class="feature-mark feature-mark--muted" aria-hidden="true">◎</span>' +
+      '<span class="feature-label">拍照奖励</span>' +
+      '<span class="feature-sub">留住瞬间</span>' +
+      '</button>' +
+      '<button type="button" class="feature-tile feature-tile--line" data-action="board">' +
+      '<span class="feature-mark feature-mark--muted" aria-hidden="true">✎</span>' +
+      '<span class="feature-label">留言墙</span>' +
+      '<span class="feature-sub">大家都能看见</span>' +
+      '</button>' +
+      '</div></section>' +
+      '<section class="section">' +
+      '<div class="section-head">' +
+      '<h2 class="section-title">精选品牌</h2>' +
+      '<p class="section-hint">点进品牌挑选主打产品</p>' +
+      '</div>' +
+      (state.menuReady
+        ? '<div class="brand-grid">' + brandHtml + '</div>'
+        : '<div class="empty">菜单加载中…</div>') +
+      '</section>' +
+      '<button type="button" class="records-entry" data-action="records">查看奖励记录 ›</button>' +
+      '<div class="roll-mask" id="roll-mask">' +
+      '<div class="roll-panel">' +
+      '<div class="roll-phase" id="roll-phase"></div>' +
+      '<div class="roll-stage" id="roll-stage">' +
+      '<img class="roll-logo" id="roll-logo" alt="" hidden>' +
+      '<div class="roll-name" id="roll-name"></div></div>' +
+      '<div class="roll-hint" id="roll-hint" hidden>就是它 ✦</div>' +
+      '</div></div></div>';
+
+    var rolling = false;
+    var rollTimer = null;
+
+    function clearRollTimer() {
+      if (rollTimer) {
+        clearTimeout(rollTimer);
+        rollTimer = null;
+      }
+    }
+
+    state.pageCleanup = function () {
+      clearRollTimer();
+      rolling = false;
+    };
+
+    function runRollPhase(options) {
+      var items = options.items || [];
+      var finalItem = options.finalItem;
+      var ticks = options.ticks || 14;
+      var getLabel = options.getLabel;
+      var getLogo = options.getLogo || function () {
+        return '';
+      };
+      var stage = root.querySelector('#roll-stage');
+      var nameEl = root.querySelector('#roll-name');
+      var logoEl = root.querySelector('#roll-logo');
+      var hint = root.querySelector('#roll-hint');
+
+      return new Promise(function (resolve) {
+        var i = 0;
+        function tick() {
+          var isLast = i >= ticks - 1;
+          var item = isLast
+            ? finalItem
+            : items[Math.floor(Math.random() * items.length)];
+          nameEl.textContent = getLabel(item) || '';
+          var logo = getLogo(item) || '';
+          if (logo) {
+            logoEl.src = assetUrl(logo);
+            logoEl.hidden = false;
+          } else {
+            logoEl.hidden = true;
+          }
+          if (isLast) {
+            stage.classList.add('is-hit');
+            hint.hidden = false;
+            rollTimer = null;
+            resolve();
+            return;
+          }
+          stage.classList.remove('is-hit');
+          hint.hidden = true;
+          var progress = i / Math.max(ticks - 1, 1);
+          var delay = 55 + Math.floor(progress * progress * 220);
+          i += 1;
+          rollTimer = setTimeout(tick, delay);
+        }
+        tick();
+      });
+    }
+
+    root.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-action]');
+      if (!t) return;
+      var action = t.getAttribute('data-action');
+
+      if (action === 'logout') {
+        confirmModal({
+          title: '退出登录',
+          content: '确定退出当前账号吗？'
+        }).then(function (ok) {
+          if (!ok) return;
+          clearUser();
+          navigate('#/login');
+        });
+        return;
+      }
+      if (action === 'brand') {
+        if (rolling) return;
+        navigate('#/products?brandId=' + encodeURIComponent(t.getAttribute('data-id')));
+        return;
+      }
+      if (action === 'games') {
+        navigate('#/games');
+        return;
+      }
+      if (action === 'feedback') {
+        navigate('#/feedback');
+        return;
+      }
+      if (action === 'board') {
+        navigate('#/board');
+        return;
+      }
+      if (action === 'records') {
+        navigate('#/records');
+        return;
+      }
+      if (action === 'random') {
+        onRandomPick();
+      }
+    });
+
+    async function onRandomPick() {
+      if (rolling) return;
+      var list = (getBrands() || []).filter(function (b) {
+        return b && b.products && b.products.length;
+      });
+      if (!list.length) {
+        toast('暂无可选产品');
+        return;
+      }
+      var finalBrand = pickRandom(list);
+      var finalProduct = pickRandom(finalBrand.products);
+      if (!finalBrand || !finalProduct) {
+        toast('暂无可选产品');
+        return;
+      }
+
+      rolling = true;
+      clearRollTimer();
+      var mask = root.querySelector('#roll-mask');
+      var phase = root.querySelector('#roll-phase');
+      var randomBtn = root.querySelector('#random-btn');
+      mask.classList.add('is-open');
+      if (randomBtn) randomBtn.classList.add('is-busy');
+      phase.textContent = '选择品牌';
+
+      try {
+        await runRollPhase({
+          items: list,
+          finalItem: finalBrand,
+          ticks: 16,
+          getLabel: function (b) {
+            return b.name;
+          },
+          getLogo: function (b) {
+            return b.logo || '';
+          }
+        });
+        await sleep(520);
+        phase.textContent = '选择咖啡';
+        root.querySelector('#roll-stage').classList.remove('is-hit');
+        root.querySelector('#roll-hint').hidden = true;
+        await runRollPhase({
+          items: finalBrand.products,
+          finalItem: finalProduct,
+          ticks: 14,
+          getLabel: function (p) {
+            return p.name;
+          },
+          getLogo: function () {
+            return finalBrand.logo || '';
+          }
+        });
+        await sleep(650);
+        mask.classList.remove('is-open');
+        rolling = false;
+        if (randomBtn) randomBtn.classList.remove('is-busy');
+        navigate(
+          '#/customize?brandId=' +
+            encodeURIComponent(finalBrand.id) +
+            '&productId=' +
+            encodeURIComponent(finalProduct.id)
+        );
+      } catch (err) {
+        clearRollTimer();
+        mask.classList.remove('is-open');
+        rolling = false;
+        if (randomBtn) randomBtn.classList.remove('is-busy');
+        toast('随机失败');
+      }
+    }
+  }
+
+  function renderProducts(root, query) {
+    var brand = getBrandById(query.brandId);
+    if (!brand) {
+      toast('品牌不存在');
+      setTimeout(function () {
+        navigate('#/home');
+      }, 1000);
+      return;
+    }
+
+    var productsHtml = (brand.products || [])
+      .map(function (p) {
+        return (
+          '<button type="button" class="product-item" data-action="product" data-id="' +
+          escapeHtml(p.id) +
+          '">' +
+          '<img class="product-icon" src="' +
+          escapeHtml(assetUrl(p.image || brand.logo)) +
+          '" alt="" loading="lazy">' +
+          '<div class="product-body">' +
+          '<div class="product-name">' +
+          escapeHtml(p.name) +
+          '</div>' +
+          '<div class="product-meta">' +
+          (p.tag
+            ? '<span class="product-tag">' + escapeHtml(p.tag) + '</span>'
+            : '') +
+          '<span class="product-desc">' +
+          escapeHtml(p.desc || '精选咖啡') +
+          '</span></div></div>' +
+          '<div class="product-arrow" aria-hidden="true">›</div></button>'
+        );
+      })
+      .join('');
+
+    root.innerHTML =
+      '<div class="page products-page">' +
+      navBack('首页') +
+      '<div class="brand-banner">' +
+      '<img class="banner-logo" src="' +
+      escapeHtml(assetUrl(brand.logo)) +
+      '" alt="">' +
+      '<div><div class="banner-name">' +
+      escapeHtml(brand.name) +
+      '</div><div class="banner-en">' +
+      escapeHtml(brand.enName || '') +
+      '</div><div class="banner-slogan">' +
+      escapeHtml(brand.slogan || '') +
+      '</div></div></div>' +
+      '<div class="product-section-title">主打产品</div>' +
+      '<div class="product-list">' +
+      productsHtml +
+      '</div></div>';
+
+    root.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-action]');
+      if (!t) return;
+      if (t.getAttribute('data-action') === 'back') {
+        navigate('#/home');
+        return;
+      }
+      if (t.getAttribute('data-action') === 'product') {
+        navigate(
+          '#/customize?brandId=' +
+            encodeURIComponent(brand.id) +
+            '&productId=' +
+            encodeURIComponent(t.getAttribute('data-id'))
+        );
+      }
+    });
+  }
+
+  function renderCustomize(root, query) {
+    var result = getProduct(query.brandId, query.productId);
+    if (!result) {
+      toast('产品不存在');
+      setTimeout(function () {
+        navigate('#/home');
+      }, 1000);
+      return;
+    }
+    var brand = result.brand;
+    var product = result.product;
+    var optionGroups = buildOptionGroups(product.options);
+    var selected = {};
+    optionGroups.forEach(function (group) {
+      if (group.required && group.choices.length) {
+        selected[group.key] = group.choices[0].id;
+      }
+    });
+    var remark = '';
+
+    function canSubmit() {
+      return optionGroups.every(function (group) {
+        if (!group.required) return true;
+        return !!selected[group.key];
+      });
+    }
+
+    function paint() {
+      var groupsHtml = optionGroups
+        .map(function (g) {
+          var choices = (g.choices || [])
+            .map(function (c) {
+              var active = selected[g.key] === c.id ? ' active' : '';
+              return (
+                '<button type="button" class="choice' +
+                active +
+                '" data-action="choice" data-key="' +
+                escapeHtml(g.key) +
+                '" data-id="' +
+                escapeHtml(c.id) +
+                '">' +
+                escapeHtml(c.name) +
+                '</button>'
+              );
+            })
+            .join('');
+          return (
+            '<div class="option-block"><div class="option-label">' +
+            escapeHtml(g.label) +
+            (g.required ? '<span class="req">必选</span>' : '') +
+            '</div><div class="choice-row">' +
+            choices +
+            '</div></div>'
+          );
+        })
+        .join('');
+
+      root.innerHTML =
+        '<div class="page">' +
+        navBack('返回') +
+        '<div class="customize-header">' +
+        (product.image
+          ? '<img class="header-image" src="' +
+            escapeHtml(assetUrl(product.image)) +
+            '" alt="">'
+          : '') +
+        '<span class="brand-chip" style="background:' +
+        escapeHtml(brand.color || '#e8789a') +
+        '">' +
+        escapeHtml(brand.name) +
+        '</span>' +
+        '<div class="product-name">' +
+        escapeHtml(product.name) +
+        '</div>' +
+        '<div class="product-desc">' +
+        escapeHtml(product.desc || '') +
+        '</div></div>' +
+        groupsHtml +
+        '<div class="option-block"><div class="option-label">备注</div>' +
+        '<textarea class="remark" id="remark" maxlength="80" placeholder="如：少冰多奶泡、加一份糖浆…">' +
+        escapeHtml(remark) +
+        '</textarea></div>' +
+        '<div class="sticky-footer">' +
+        '<button type="button" class="btn-primary" data-action="submit"' +
+        (canSubmit() ? '' : ' disabled') +
+        '>选好了</button></div></div>';
+
+      var ta = root.querySelector('#remark');
+      if (ta) {
+        ta.addEventListener('input', function (e) {
+          remark = e.target.value;
+        });
+      }
+    }
+
+    root.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-action]');
+      if (!t) return;
+      var action = t.getAttribute('data-action');
+      if (action === 'back') {
+        backOr('#/products?brandId=' + encodeURIComponent(brand.id));
+        return;
+      }
+      if (action === 'choice') {
+        selected[t.getAttribute('data-key')] = t.getAttribute('data-id');
+        paint();
+        return;
+      }
+      if (action === 'submit') {
+        if (!canSubmit()) {
+          toast('请完成必选项');
+          return;
+        }
+        var taEl = root.querySelector('#remark');
+        remark = taEl ? taEl.value : remark;
+        var selections = optionGroups
+          .filter(function (g) {
+            return selected[g.key];
+          })
+          .map(function (g) {
+            var choice = g.choices.find(function (c) {
+              return c.id === selected[g.key];
+            });
+            return {
+              key: g.key,
+              label: g.label,
+              value: choice ? choice.name : ''
+            };
+          });
+        state.currentOrder = {
+          brandId: brand.id,
+          brandName: brand.name,
+          brandColor: brand.color,
+          productId: product.id,
+          productName: product.name,
+          price: product.price,
+          selections: selections,
+          remark: (remark || '').trim(),
+          createdAt: nowText()
+        };
+        navigate('#/confirm');
+      }
+    });
+
+    paint();
+  }
+
+  function renderConfirm(root) {
+    var order = state.currentOrder;
+    if (!order) {
+      toast('暂无订单');
+      setTimeout(function () {
+        navigate('#/home');
+      }, 800);
+      return;
+    }
+    var recipientName = state.recipientName || '建华';
+    var recipientEmail = state.recipientEmail || DEFAULT_EMAIL;
+    var orderText = buildOrderText(order, recipientName, recipientEmail);
+    var sending = false;
+
+    var rows = (order.selections || [])
+      .map(function (s) {
+        return (
+          '<div class="row"><span class="label">' +
+          escapeHtml(s.label) +
+          '</span><span class="value">' +
+          escapeHtml(s.value) +
+          '</span></div>'
+        );
+      })
+      .join('');
+
+    root.innerHTML =
+      '<div class="page">' +
+      navBack('返回') +
+      '<div class="card"><div class="card-title">订单详情</div>' +
+      '<div class="row"><span class="label">品牌</span><span class="value">' +
+      escapeHtml(order.brandName) +
+      '</span></div>' +
+      '<div class="row"><span class="label">产品</span><span class="value">' +
+      escapeHtml(order.productName) +
+      '</span></div><div class="divider"></div>' +
+      rows +
+      (order.remark
+        ? '<div class="row"><span class="label">备注</span><span class="value">' +
+          escapeHtml(order.remark) +
+          '</span></div>'
+        : '') +
+      '</div>' +
+      '<div class="card"><div class="preview-title">将发送到邮箱</div>' +
+      '<div class="email-line">' +
+      escapeHtml(recipientEmail) +
+      '</div>' +
+      '<pre class="preview-text">' +
+      escapeHtml(orderText) +
+      '</pre></div>' +
+      '<button type="button" class="btn-primary" data-action="send" id="confirm-send">确认发给建华</button>' +
+      '</div>';
+
+    root.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-action]');
+      if (!t) return;
+      if (t.getAttribute('data-action') === 'back') {
+        backOr('#/home');
+        return;
+      }
+      if (t.getAttribute('data-action') === 'send') {
+        if (sending) return;
+        sending = true;
+        var btn = root.querySelector('#confirm-send');
+        if (btn) btn.disabled = true;
+        showLoading('发送中…');
+        sendOrderEmail({
+          subject:
+            '【Hello Miss Han】' + order.brandName + ' · ' + order.productName,
+          body: orderText,
+          fields: {
+            动作: '确认点单',
+            品牌: order.brandName || '',
+            产品: order.productName || '',
+            收件人: recipientName || '建华',
+            邮箱: recipientEmail || DEFAULT_EMAIL
+          }
+        })
+          .then(function () {
+            hideLoading();
+            return showLoveQuoteModal();
+          })
+          .then(function () {
+            navigate('#/home');
+          })
+          .catch(function (err) {
+            hideLoading();
+            sending = false;
+            if (btn) btn.disabled = false;
+            confirmModal({
+              title: '发送失败',
+              content: (err && err.message) || '邮件发送失败',
+              confirmText: '回首页',
+              cancelText: '知道了'
+            }).then(function (ok) {
+              if (ok) navigate('#/home');
+            });
+          });
+      }
+    });
+  }
+
+  function renderFeedback(root) {
+    var order = state.currentOrder;
+    var images = [];
+    var note = '';
+    var busy = false;
+    var recipientName = state.recipientName || '建华';
+    var lightbox = null;
+
+    function paint() {
+      var orderCard = order
+        ? '<div class="card"><div class="card-title">本次点单</div>' +
+          '<div class="order-line">' +
+          escapeHtml(order.brandName) +
+          ' · ' +
+          escapeHtml(order.productName) +
+          '</div>' +
+          (order.selections || [])
+            .map(function (s) {
+              return (
+                '<div class="order-sub">' +
+                escapeHtml(s.label) +
+                '：' +
+                escapeHtml(s.value) +
+                '</div>'
+              );
+            })
+            .join('') +
+          '</div>'
+        : '<div class="card"><div class="card-title">拍照奖励</div></div>';
+
+      var photos = images
+        .map(function (src, index) {
+          return (
+            '<div class="photo-item">' +
+            '<img src="' +
+            escapeHtml(src) +
+            '" data-action="preview" data-index="' +
+            index +
+            '" alt="">' +
+            '<button type="button" class="photo-del" data-action="remove" data-index="' +
+            index +
+            '">×</button></div>'
+          );
+        })
+        .join('');
+
+      root.innerHTML =
+        '<div class="page">' +
+        navBack('返回') +
+        orderCard +
+        '<div class="card"><div class="card-title">上传照片</div><div class="photo-grid">' +
+        photos +
+        (images.length < 6
+          ? '<button type="button" class="photo-add" data-action="add"><span class="plus">+</span>拍照/上传</button>'
+          : '') +
+        '</div></div>' +
+        '<div class="card"><div class="card-title">说点什么</div>' +
+        '<textarea class="remark" id="fb-note" maxlength="200" placeholder="说点什么…">' +
+        escapeHtml(note) +
+        '</textarea></div>' +
+        '<button type="button" class="btn-primary" data-action="email">邮件发给建华</button>' +
+        '<button type="button" class="btn-ghost" data-action="save">仅保存记录</button>' +
+        '<button type="button" class="btn-ghost" data-action="skip">返回</button>' +
+        '</div>';
+
+      var ta = root.querySelector('#fb-note');
+      ta.addEventListener('input', function () {
+        note = ta.value;
+      });
+    }
+
+    function closeLightbox() {
+      if (lightbox) {
+        lightbox.remove();
+        lightbox = null;
+      }
+    }
+
+    state.pageCleanup = function () {
+      closeLightbox();
+    };
+
+    function buildFeedbackText() {
+      var lines = ['【拍照奖励】'];
+      if (order) {
+        lines.push(
+          buildOrderText(
+            order,
+            state.recipientName || '',
+            state.recipientEmail || ''
+          )
+        );
+      } else {
+        lines.push('（未关联本次点单）');
+      }
+      lines.push(
+        '说点什么：' + (note || '（无）'),
+        '照片：' + images.length + ' 张',
+        '时间：' + nowText()
+      );
+      return lines.join('\n');
+    }
+
+    function createRecord(extra) {
+      var record = Object.assign(
+        {
+          id: 'fb_' + Date.now(),
+          createdAt: nowText(),
+          order: order
+            ? {
+                brandName: order.brandName,
+                productName: order.productName,
+                selections: order.selections || [],
+                remark: order.remark || ''
+              }
+            : {
+                brandName: '未关联订单',
+                productName: '',
+                selections: [],
+                remark: ''
+              },
+          note: (note || '').trim(),
+          images: images.slice()
+        },
+        extra || {}
+      );
+      addRecord(record);
+      return record;
+    }
+
+    var fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'image/*';
+    fileInput.multiple = true;
+    fileInput.style.display = 'none';
+
+    paint();
+    root.appendChild(fileInput);
+
+    fileInput.addEventListener('change', function () {
+      var files = Array.prototype.slice.call(fileInput.files || []);
+      fileInput.value = '';
+      var remain = 6 - images.length;
+      files = files.slice(0, remain);
+      if (!files.length) return;
+      var readers = files.map(function (file) {
+        return new Promise(function (resolve) {
+          var reader = new FileReader();
+          reader.onload = function () {
+            resolve(reader.result);
+          };
+          reader.onerror = function () {
+            resolve(null);
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+      Promise.all(readers).then(function (urls) {
+        urls.filter(Boolean).forEach(function (u) {
+          if (images.length < 6) images.push(u);
+        });
+        paint();
+        root.appendChild(fileInput);
+      });
+    });
+
+    root.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-action]');
+      if (!t) return;
+      var action = t.getAttribute('data-action');
+      if (action === 'back' || action === 'skip') {
+        backOr('#/home');
+        return;
+      }
+      if (action === 'add') {
+        fileInput.click();
+        return;
+      }
+      if (action === 'remove') {
+        images.splice(Number(t.getAttribute('data-index')), 1);
+        paint();
+        root.appendChild(fileInput);
+        return;
+      }
+      if (action === 'preview') {
+        closeLightbox();
+        lightbox = document.createElement('div');
+        lightbox.className = 'lightbox';
+        lightbox.innerHTML =
+          '<img src="' +
+          escapeHtml(images[Number(t.getAttribute('data-index'))]) +
+          '" alt="">';
+        lightbox.addEventListener('click', closeLightbox);
+        document.body.appendChild(lightbox);
+        return;
+      }
+      if (action === 'email') {
+        if (busy) return;
+        note = (root.querySelector('#fb-note') || {}).value || note;
+        if (!images.length && !(note || '').trim()) {
+          toast('请先拍照或说点什么');
+          return;
+        }
+        busy = true;
+        showLoading('发送中…');
+        var text = buildFeedbackText();
+        sendOrderEmail({
+          subject: order
+            ? '【Hello Miss Han】拍照奖励 ' +
+              order.brandName +
+              ' · ' +
+              order.productName
+            : '【Hello Miss Han】拍照奖励',
+          body: text,
+          images: images.slice(0, 3),
+          fields: {
+            动作: '确认点单',
+            品牌: (order && order.brandName) || '',
+            产品: (order && order.productName) || '拍照奖励',
+            收件人: recipientName || '建华',
+            邮箱: DEFAULT_EMAIL
+          }
+        })
+          .then(function (info) {
+            hideLoading();
+            toast(
+              info.photoLocal ? '发送成功（含照片说明）' : '发送成功',
+              1800
+            );
+            createRecord({
+              sentToContact: true,
+              emailSubject: info.subject
+            });
+            busy = false;
+          })
+          .catch(function (err) {
+            hideLoading();
+            createRecord({ sentToContact: false });
+            confirmModal({
+              title: '发送失败',
+              content: (err && err.message) || '发送失败',
+              showCancel: false
+            });
+            busy = false;
+          });
+        return;
+      }
+      if (action === 'save') {
+        if (busy) return;
+        note = (root.querySelector('#fb-note') || {}).value || note;
+        if (!images.length && !(note || '').trim()) {
+          toast('请先拍照或说点什么');
+          return;
+        }
+        createRecord({ sentToContact: false });
+        toast('已保存记录');
+        setTimeout(function () {
+          navigate('#/records');
+        }, 600);
+      }
+    });
+  }
+
+  function renderRecords(root) {
+    function paint() {
+      var records = getRecords();
+      var body;
+      if (!records.length) {
+        body = '<div class="empty">暂无奖励记录</div>';
+      } else {
+        body = records
+          .map(function (item) {
+            var title =
+              escapeHtml((item.order && item.order.brandName) || '') +
+              (item.order && item.order.productName
+                ? ' · ' + escapeHtml(item.order.productName)
+                : '');
+            var photos = (item.images || [])
+              .map(function (img, i) {
+                return (
+                  '<img src="' +
+                  escapeHtml(img) +
+                  '" data-action="preview" data-id="' +
+                  escapeHtml(item.id) +
+                  '" data-index="' +
+                  i +
+                  '" alt="">'
+                );
+              })
+              .join('');
+            return (
+              '<div class="card">' +
+              '<div class="rec-head"><div class="rec-title">' +
+              title +
+              '</div><div class="rec-time">' +
+              escapeHtml(item.createdAt || '') +
+              '</div></div>' +
+              (item.note
+                ? '<div class="rec-note">' + escapeHtml(item.note) + '</div>'
+                : '') +
+              (item.sentToContact
+                ? '<span class="tag">已发给联系人</span>'
+                : '<span class="tag muted">仅本地保存</span>') +
+              (photos
+                ? '<div class="rec-photos">' + photos + '</div>'
+                : '') +
+              '<button type="button" class="rec-del" data-action="delete" data-id="' +
+              escapeHtml(item.id) +
+              '">删除</button></div>'
+            );
+          })
+          .join('');
+      }
+
+      root.innerHTML =
+        '<div class="page">' + navBack('首页') + body + '</div>';
+    }
+
+    var lightbox = null;
+    function closeLightbox() {
+      if (lightbox) {
+        lightbox.remove();
+        lightbox = null;
+      }
+    }
+    state.pageCleanup = closeLightbox;
+
+    paint();
+
+    root.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-action]');
+      if (!t) return;
+      var action = t.getAttribute('data-action');
+      if (action === 'back') {
+        navigate('#/home');
+        return;
+      }
+      if (action === 'delete') {
+        var id = t.getAttribute('data-id');
+        confirmModal({
+          title: '删除记录',
+          content: '确定删除这条奖励记录吗？'
+        }).then(function (ok) {
+          if (!ok) return;
+          removeRecord(id);
+          paint();
+        });
+        return;
+      }
+      if (action === 'preview') {
+        var rid = t.getAttribute('data-id');
+        var idx = Number(t.getAttribute('data-index'));
+        var rec = getRecords().find(function (r) {
+          return r.id === rid;
+        });
+        if (!rec || !rec.images || !rec.images[idx]) return;
+        closeLightbox();
+        lightbox = document.createElement('div');
+        lightbox.className = 'lightbox';
+        lightbox.innerHTML =
+          '<img src="' + escapeHtml(rec.images[idx]) + '" alt="">';
+        lightbox.addEventListener('click', closeLightbox);
+        document.body.appendChild(lightbox);
+      }
+    });
+  }
+
+  function renderBoard(root) {
+    var user = getUser();
+    var store = window.BoardStore;
+    var busy = false;
+    var items = store && store.readCache ? store.readCache() : [];
+
+    function renderList(list) {
+      if (!list || !list.length) {
+        return '<div class="board-empty">还没有留言，来写第一条吧</div>';
+      }
+      return list
+        .map(function (m) {
+          return (
+            '<article class="board-item">' +
+            '<div class="board-item-head">' +
+            '<span class="board-item-name">' +
+            escapeHtml(m.name || '匿名') +
+            '</span>' +
+            '<span class="board-item-time">' +
+            escapeHtml(m.createdAt || '') +
+            '</span></div>' +
+            '<p class="board-item-text">' +
+            escapeHtml(m.text || '') +
+            '</p></article>'
+          );
+        })
+        .join('');
+    }
+
+    function paint(list, statusText) {
+      var maxText = (store && store.MAX_TEXT) || 200;
+      var maxName = (store && store.MAX_NAME) || 16;
+      root.innerHTML =
+        '<div class="page board-page">' +
+        glows() +
+        navBack('首页') +
+        '<section class="panel-hero">' +
+        '<p class="hero-kicker">Guestbook</p>' +
+        '<h1 class="game-hero-title">留言墙</h1>' +
+        '<p class="game-hero-sub">所有人都能看见 · 写下此刻的心情</p>' +
+        '</section>' +
+        '<form class="board-form" id="board-form">' +
+        '<div class="field">' +
+        '<div class="label">昵称</div>' +
+        '<input type="text" id="board-name" maxlength="' +
+        maxName +
+        '" placeholder="怎么称呼你" value="' +
+        escapeHtml((user && user.nickName) || '') +
+        '">' +
+        '</div>' +
+        '<div class="field">' +
+        '<div class="label">留言</div>' +
+        '<textarea class="remark board-textarea" id="board-text" maxlength="' +
+        maxText +
+        '" placeholder="想对她（他）说的话…" rows="3"></textarea>' +
+        '</div>' +
+        '<button type="submit" class="btn-primary" id="board-submit">发布留言</button>' +
+        '</form>' +
+        '<div class="board-toolbar">' +
+        '<span class="board-status" id="board-status">' +
+        escapeHtml(statusText || '') +
+        '</span>' +
+        '<button type="button" class="board-refresh" data-action="refresh">刷新</button>' +
+        '</div>' +
+        '<div class="board-list" id="board-list">' +
+        renderList(list) +
+        '</div></div>';
+
+      var form = root.querySelector('#board-form');
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (busy || !store) return;
+        var nameEl = root.querySelector('#board-name');
+        var textEl = root.querySelector('#board-text');
+        var name = (nameEl && nameEl.value) || '';
+        var text = (textEl && textEl.value) || '';
+        busy = true;
+        var btn = root.querySelector('#board-submit');
+        if (btn) btn.disabled = true;
+        showLoading('发布中…');
+        store
+          .postMessage({ name: name, text: text })
+          .then(function (result) {
+            hideLoading();
+            busy = false;
+            toast('发布成功');
+            paint(result.items, '已更新 · 共 ' + result.items.length + ' 条');
+          })
+          .catch(function (err) {
+            hideLoading();
+            busy = false;
+            if (btn) btn.disabled = false;
+            toast((err && err.message) || '发布失败');
+          });
+      });
+    }
+
+    function load() {
+      if (!store) {
+        paint([], '留言服务未加载');
+        return;
+      }
+      paint(items, '加载中…');
+      store
+        .fetchWall()
+        .then(function (list) {
+          items = list;
+          paint(list, '共 ' + list.length + ' 条留言');
+        })
+        .catch(function (err) {
+          paint(items, (err && err.message) || '加载失败，可稍后刷新');
+        });
+    }
+
+    root.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-action]');
+      if (!t) return;
+      var action = t.getAttribute('data-action');
+      if (action === 'back') {
+        navigate('#/home');
+        return;
+      }
+      if (action === 'refresh') {
+        load();
+      }
+    });
+
+    load();
+  }
+
+  function renderGames(root) {
+    var truthCount = Array.isArray(window.TRUTH_QUESTIONS)
+      ? window.TRUTH_QUESTIONS.length
+      : 0;
+    root.innerHTML =
+      '<div class="page games-page">' +
+      glows() +
+      navBack('首页') +
+      '<section class="panel-hero">' +
+      '<p class="hero-kicker">Playtime</p>' +
+      '<h1 class="game-hero-title">小游戏</h1>' +
+      '<p class="game-hero-sub">同屏对决，或一人练习</p>' +
+      '</section>' +
+      '<div class="feature-stack">' +
+      '<button type="button" class="feature-tile feature-tile--row" data-action="play" data-type="dice">' +
+      '<span class="feature-mark">01</span>' +
+      '<span class="feature-text"><span class="feature-label">色子比大小</span>' +
+      '<span class="feature-sub">掷骰子，点数大者胜</span></span>' +
+      '<span class="feature-chevron">›</span></button>' +
+      '<button type="button" class="feature-tile feature-tile--row" data-action="play" data-type="rps">' +
+      '<span class="feature-mark">02</span>' +
+      '<span class="feature-text"><span class="feature-label">猜拳对战</span>' +
+      '<span class="feature-sub">石头剪刀布，同屏对决</span></span>' +
+      '<span class="feature-chevron">›</span></button>' +
+      '<button type="button" class="feature-tile feature-tile--row" data-action="truth">' +
+      '<span class="feature-mark">03</span>' +
+      '<span class="feature-text"><span class="feature-label">真心话老虎机</span>' +
+      '<span class="feature-sub">' +
+      truthCount +
+      ' 题滚动抽取</span></span>' +
+      '<span class="feature-chevron">›</span></button>' +
+      '</div></div>';
+
+    root.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-action]');
+      if (!t) return;
+      var action = t.getAttribute('data-action');
+      if (action === 'back') {
+        navigate('#/home');
+        return;
+      }
+      if (action === 'play') {
+        navigate('#/play?type=' + encodeURIComponent(t.getAttribute('data-type')));
+        return;
+      }
+      if (action === 'truth') {
+        navigate('#/truth');
+      }
+    });
+  }
+
+  function rpsWinner(a, b) {
+    if (a === b) return 0;
+    if (
+      (a === 'rock' && b === 'scissors') ||
+      (a === 'scissors' && b === 'paper') ||
+      (a === 'paper' && b === 'rock')
+    ) {
+      return 1;
+    }
+    return 2;
+  }
+
+  function renderPlay(root, query) {
+    var type = query.type || 'dice';
+    if (type === 'wheel') type = 'dice';
+    if (type !== 'dice' && type !== 'rps') type = 'dice';
+    var gameTitle = type === 'dice' ? '色子比大小' : '猜拳对战';
+    var gs = {
+      mode: 'local2p',
+      rolling: false,
+      diceTurn: '',
+      diceP1: '',
+      diceP2: '',
+      diceScore1: '',
+      diceScore2: '',
+      rps1: '',
+      rps2: '',
+      rpsShow1: '❔',
+      rpsShow2: '❔',
+      resultText: '',
+      rollTimer: null
+    };
+
+    state.pageCleanup = function () {
+      if (gs.rollTimer) clearInterval(gs.rollTimer);
+    };
+
+    function paint() {
+      var solo = gs.mode === 'solo';
+      var html =
+        '<div class="page">' +
+        navBack('小游戏') +
+        '<div class="banner-name">' +
+        escapeHtml(gameTitle) +
+        '</div>' +
+        '<div class="mode-tabs">' +
+        '<button type="button" class="tab' +
+        (gs.mode === 'local2p' ? ' on' : '') +
+        '" data-action="mode" data-mode="local2p">面对面同屏</button>' +
+        '<button type="button" class="tab' +
+        (gs.mode === 'solo' ? ' on' : '') +
+        '" data-action="mode" data-mode="solo">单人练习</button></div>';
+
+      if (type === 'dice') {
+        html +=
+          '<div class="board">' +
+          '<div class="seat"><div class="seat-name">' +
+          (solo ? '我' : '玩家1') +
+          '</div>' +
+          '<div class="dice-face' +
+          (gs.rolling && gs.diceTurn === 'p1' ? ' spin' : '') +
+          '">' +
+          escapeHtml(gs.diceP1 || '🎲') +
+          '</div>' +
+          '<div class="score">点数 ' +
+          escapeHtml(gs.diceScore1 || '-') +
+          '</div>' +
+          '<button type="button" class="act-btn" data-action="dice" data-who="p1">掷色子</button></div>' +
+          '<div class="vs">VS</div>' +
+          '<div class="seat"><div class="seat-name">' +
+          (solo ? '电脑' : '玩家2') +
+          '</div>' +
+          '<div class="dice-face' +
+          (gs.rolling && gs.diceTurn === 'p2' ? ' spin' : '') +
+          '">' +
+          escapeHtml(gs.diceP2 || '🎲') +
+          '</div>' +
+          '<div class="score">点数 ' +
+          escapeHtml(gs.diceScore2 || '-') +
+          '</div>' +
+          (solo
+            ? ''
+            : '<button type="button" class="act-btn" data-action="dice" data-who="p2">掷色子</button>') +
+          '</div></div>';
+      } else {
+        html +=
+          '<div class="board column">' +
+          '<div class="seat wide"><div class="seat-name">' +
+          (solo ? '我' : '玩家1（上方）') +
+          '</div>' +
+          '<div class="rps-pick">' +
+          escapeHtml(gs.rpsShow1) +
+          '</div>' +
+          '<div class="rps-row">' +
+          '<button type="button" class="rps-btn" data-action="rps" data-who="p1" data-choice="rock">✊</button>' +
+          '<button type="button" class="rps-btn" data-action="rps" data-who="p1" data-choice="scissors">✌️</button>' +
+          '<button type="button" class="rps-btn" data-action="rps" data-who="p1" data-choice="paper">✋</button>' +
+          '</div></div>' +
+          '<div class="vs">VS</div>' +
+          '<div class="seat wide"><div class="seat-name">' +
+          (solo ? '电脑' : '玩家2（下方）') +
+          '</div>' +
+          '<div class="rps-pick">' +
+          escapeHtml(gs.rpsShow2) +
+          '</div>' +
+          (solo
+            ? ''
+            : '<div class="rps-row">' +
+              '<button type="button" class="rps-btn" data-action="rps" data-who="p2" data-choice="rock">✊</button>' +
+              '<button type="button" class="rps-btn" data-action="rps" data-who="p2" data-choice="scissors">✌️</button>' +
+              '<button type="button" class="rps-btn" data-action="rps" data-who="p2" data-choice="paper">✋</button>' +
+              '</div>') +
+          '</div></div>';
+      }
+
+      if (gs.resultText) {
+        html +=
+          '<div class="game-result">' + escapeHtml(gs.resultText) + '</div>';
+      }
+      html +=
+        '<button type="button" class="again" data-action="reset">再来一局</button></div>';
+      root.innerHTML = html;
+    }
+
+    function resetGame() {
+      if (gs.rollTimer) clearInterval(gs.rollTimer);
+      gs.rolling = false;
+      gs.diceTurn = '';
+      gs.diceP1 = '';
+      gs.diceP2 = '';
+      gs.diceScore1 = '';
+      gs.diceScore2 = '';
+      gs.rps1 = '';
+      gs.rps2 = '';
+      gs.rpsShow1 = '❔';
+      gs.rpsShow2 = '❔';
+      gs.resultText = '';
+      paint();
+    }
+
+    function tryDiceSettle() {
+      var s1 = Number(gs.diceScore1);
+      var s2 = Number(gs.diceScore2);
+      if (!s1 || !s2) return;
+      var resultText = '平局！';
+      if (s1 > s2) resultText = '玩家1 胜！';
+      if (s2 > s1) resultText = '玩家2 胜！';
+      if (gs.mode === 'solo') {
+        resultText = s1 > s2 ? '你赢了！' : s1 < s2 ? '电脑赢了' : '平局！';
+      }
+      gs.resultText = resultText;
+      paint();
+    }
+
+    function soloDiceReply() {
+      var score = Math.floor(Math.random() * 6) + 1;
+      gs.diceP2 = DICE_EMOJI[score - 1];
+      gs.diceScore2 = score;
+      tryDiceSettle();
+    }
+
+    function diceRoll(who) {
+      if (gs.rolling) return;
+      gs.rolling = true;
+      gs.diceTurn = who;
+      gs.resultText = '';
+      paint();
+      var n = 0;
+      if (gs.rollTimer) clearInterval(gs.rollTimer);
+      gs.rollTimer = setInterval(function () {
+        n += 1;
+        var face = DICE_EMOJI[Math.floor(Math.random() * 6)];
+        if (who === 'p1') gs.diceP1 = face;
+        else gs.diceP2 = face;
+        paint();
+        if (n > 10) {
+          clearInterval(gs.rollTimer);
+          gs.rollTimer = null;
+          var score = Math.floor(Math.random() * 6) + 1;
+          if (who === 'p1') {
+            gs.diceP1 = DICE_EMOJI[score - 1];
+            gs.diceScore1 = score;
+          } else {
+            gs.diceP2 = DICE_EMOJI[score - 1];
+            gs.diceScore2 = score;
+          }
+          gs.rolling = false;
+          gs.diceTurn = '';
+          if (gs.mode === 'solo' && who === 'p1') {
+            paint();
+            setTimeout(soloDiceReply, 400);
+          } else {
+            tryDiceSettle();
+            if (!gs.resultText) paint();
+          }
+        }
+      }, 80);
+    }
+
+    function revealRps(r1, r2) {
+      var w = rpsWinner(r1, r2);
+      var resultText = '平局！';
+      if (w === 1) resultText = gs.mode === 'solo' ? '你赢了！' : '玩家1 胜！';
+      if (w === 2) resultText = gs.mode === 'solo' ? '电脑赢了' : '玩家2 胜！';
+      gs.rpsShow1 = RPS_MAP[r1];
+      gs.rpsShow2 = RPS_MAP[r2];
+      gs.resultText = resultText;
+      paint();
+    }
+
+    function rpsPick(who, choice) {
+      if (who === 'p1') {
+        gs.rps1 = choice;
+        gs.rpsShow1 = '已选';
+        gs.resultText = '';
+      } else {
+        gs.rps2 = choice;
+        gs.rpsShow2 = '已选';
+        gs.resultText = '';
+      }
+      if (gs.mode === 'solo' && who === 'p1') {
+        var ai = ['rock', 'scissors', 'paper'][Math.floor(Math.random() * 3)];
+        gs.rps2 = ai;
+        revealRps(choice, ai);
+        return;
+      }
+      paint();
+      if (gs.rps1 && gs.rps2) revealRps(gs.rps1, gs.rps2);
+    }
+
+    paint();
+
+    root.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-action]');
+      if (!t) return;
+      var action = t.getAttribute('data-action');
+      if (action === 'back') {
+        navigate('#/games');
+        return;
+      }
+      if (action === 'mode') {
+        gs.mode = t.getAttribute('data-mode');
+        resetGame();
+        return;
+      }
+      if (action === 'reset') {
+        resetGame();
+        return;
+      }
+      if (action === 'dice') {
+        diceRoll(t.getAttribute('data-who'));
+        return;
+      }
+      if (action === 'rps') {
+        rpsPick(t.getAttribute('data-who'), t.getAttribute('data-choice'));
+      }
+    });
+  }
+
+  function renderTruth(root) {
+    var QUESTIONS = Array.isArray(window.TRUTH_QUESTIONS)
+      ? window.TRUTH_QUESTIONS
+      : [];
+    var itemH = ITEM_H;
+    var reel = [];
+    var baseRound = 2;
+    var offsetY = 0;
+    var transition = 'none';
+    var spinning = false;
+    var result = '';
+    var selectedUid = -1;
+    var spinTimers = [];
+
+    function clearSpinTimers() {
+      spinTimers.forEach(clearTimeout);
+      spinTimers = [];
+    }
+
+    state.pageCleanup = clearSpinTimers;
+
+    function buildReel() {
+      reel = [];
+      var uid = 0;
+      for (var r = 0; r < 8; r++) {
+        for (var i = 0; i < QUESTIONS.length; i++) {
+          reel.push({ uid: uid++, text: QUESTIONS[i], qIndex: i });
+        }
+      }
+      baseRound = 2;
+      var startIndex = baseRound * QUESTIONS.length;
+      offsetY = -(startIndex * itemH - itemH);
+      transition = 'none';
+      result = '';
+      selectedUid = -1;
+    }
+
+    function paint() {
+      var items = reel
+        .map(function (item) {
+          var cls =
+            selectedUid === item.uid ? 'is-selected' : 'is-blurred';
+          return (
+            '<div class="slot-item ' +
+            cls +
+            '">' +
+            '<div class="q-text">' +
+            escapeHtml(item.text) +
+            '</div>' +
+            (selectedUid !== item.uid ? '<div class="frost"></div>' : '') +
+            '</div>'
+          );
+        })
+        .join('');
+
+      root.innerHTML =
+        '<div class="page">' +
+        navBack('小游戏') +
+        '<div class="game-hero-title">真心话老虎机</div>' +
+        '<div class="game-hero-sub">滚动抽题 · 共 ' +
+        QUESTIONS.length +
+        ' 题 · 抽中前题目保密</div>' +
+        '<div class="slot-frame"><div class="slot-window">' +
+        '<div class="slot-highlight"></div>' +
+        '<div class="slot-reel" id="slot-reel" style="transform:translateY(' +
+        offsetY +
+        'px);transition:' +
+        transition +
+        '">' +
+        items +
+        '</div></div>' +
+        '<div class="slot-mask top"></div><div class="slot-mask bottom"></div></div>' +
+        (result
+          ? '<div class="result-card"><div class="result-label">抽中题目</div>' +
+            '<div class="result-text">' +
+            escapeHtml(result) +
+            '</div></div>'
+          : '') +
+        '<div class="sticky-footer">' +
+        '<button type="button" class="btn-primary" data-action="spin"' +
+        (spinning || !QUESTIONS.length ? ' disabled' : '') +
+        '>' +
+        (spinning ? '抽取中…' : result ? '再抽一次' : '开始抽取') +
+        '</button></div></div>';
+    }
+
+    function onSpin() {
+      if (spinning || !QUESTIONS.length) return;
+      var total = QUESTIONS.length;
+      var targetQ = Math.floor(Math.random() * total);
+      var extraRounds = 3 + Math.floor(Math.random() * 3);
+      var stopIndex = (baseRound + extraRounds) * total + targetQ;
+      var nextY = -(stopIndex * itemH - itemH);
+      var nextUid = reel[stopIndex] ? reel[stopIndex].uid : -1;
+
+      spinning = true;
+      result = '';
+      selectedUid = -1;
+      transition = 'none';
+      paint();
+
+      clearSpinTimers();
+      spinTimers.push(
+        setTimeout(function () {
+          transition = 'transform 3.6s cubic-bezier(0.12, 0.75, 0.12, 1)';
+          offsetY = nextY;
+          var reelEl = root.querySelector('#slot-reel');
+          if (reelEl) {
+            reelEl.style.transition = transition;
+            reelEl.style.transform = 'translateY(' + offsetY + 'px)';
+          }
+        }, 40)
+      );
+
+      spinTimers.push(
+        setTimeout(function () {
+          baseRound = baseRound + extraRounds;
+          if (baseRound > 4) {
+            baseRound = 2;
+            var resetIndex = baseRound * total + targetQ;
+            offsetY = -(resetIndex * itemH - itemH);
+            selectedUid = reel[resetIndex] ? reel[resetIndex].uid : nextUid;
+            transition = 'none';
+            spinning = false;
+            result = QUESTIONS[targetQ];
+            paint();
+          } else {
+            spinning = false;
+            result = QUESTIONS[targetQ];
+            selectedUid = nextUid;
+            paint();
+          }
+        }, 3700)
+      );
+    }
+
+    if (!QUESTIONS.length) {
+      root.innerHTML =
+        '<div class="page">' +
+        navBack('小游戏') +
+        '<div class="empty">题目未加载</div></div>';
+      root.addEventListener('click', function (e) {
+        if (e.target.closest('[data-action="back"]')) navigate('#/games');
+      });
+      return;
+    }
+
+    buildReel();
+    paint();
+
+    root.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-action]');
+      if (!t) return;
+      if (t.getAttribute('data-action') === 'back') {
+        navigate('#/games');
+        return;
+      }
+      if (t.getAttribute('data-action') === 'spin') {
+        onSpin();
+      }
+    });
+  }
+
+  /* ───────── render / boot ───────── */
+
+  function getAppRoot() {
+    var root = document.getElementById('app');
+    if (!root) return null;
+    // 替换节点以清除上一页挂在 #app 上的监听器
+    var fresh = root.cloneNode(false);
+    if (root.parentNode) {
+      root.parentNode.replaceChild(fresh, root);
+    }
+    return fresh;
+  }
+
+  function render() {
+    cleanupPage();
+    var root = getAppRoot();
+    if (!root) return;
+    var route = parseHash();
+    if (!requireAuth(route)) return;
+
+    switch (route.path) {
+      case '/login':
+        renderLogin(root);
+        break;
+      case '/home':
+        renderHome(root);
+        break;
+      case '/products':
+        renderProducts(root, route.query);
+        break;
+      case '/customize':
+        renderCustomize(root, route.query);
+        break;
+      case '/confirm':
+        renderConfirm(root);
+        break;
+      case '/feedback':
+        renderFeedback(root);
+        break;
+      case '/records':
+        renderRecords(root);
+        break;
+      case '/board':
+        renderBoard(root);
+        break;
+      case '/games':
+        renderGames(root);
+        break;
+      case '/play':
+        renderPlay(root, route.query);
+        break;
+      case '/truth':
+        renderTruth(root);
+        break;
+      default:
+        navigate(isLoggedIn() ? '#/home' : '#/login');
+    }
+  }
+
+  function loadMenu() {
+    function applyLoaded(menu, source) {
+      if (!applyMenu(menu, source || 'local')) {
+        throw new Error('菜单数据无效');
+      }
+      state.menuReady = true;
+      if (
+        menu.defaultRecipientName &&
+        !localStorage.getItem('recipientName')
+      ) {
+        state.recipientName = menu.defaultRecipientName;
+      }
+      return menu;
+    }
+
+    if (typeof window.MENU_DATA !== 'undefined' && window.MENU_DATA) {
+      return Promise.resolve(applyLoaded(window.MENU_DATA, 'local'));
+    }
+
+    return fetch(new URL('./menu.json', location.href).href, {
+      cache: 'no-cache'
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error('菜单加载失败');
+        return res.json();
+      })
+      .then(function (menu) {
+        return applyLoaded(menu, 'local');
+      });
+  }
+
+  function initStorageDefaults() {
+    try {
+      var savedName = localStorage.getItem('recipientName');
+      if (savedName) {
+        state.recipientName = savedName;
+      }
+      var savedEmail = localStorage.getItem('recipientEmail');
+      if (savedEmail) {
+        state.recipientEmail = savedEmail;
+      } else {
+        state.recipientEmail = DEFAULT_EMAIL;
+        localStorage.setItem('recipientEmail', DEFAULT_EMAIL);
+      }
+    } catch (e) {}
+  }
+
+  function boot() {
+    initStorageDefaults();
+    window.addEventListener('hashchange', render);
+
+    if (!location.hash || location.hash === '#') {
+      location.replace(isLoggedIn() ? '#/home' : '#/login');
+    }
+
+    showLoading('加载菜单…');
+    loadMenu()
+      .catch(function (err) {
+        console.error(err);
+        toast((err && err.message) || '菜单加载失败');
+      })
+      .then(function () {
+        hideLoading();
+        render();
+      });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();

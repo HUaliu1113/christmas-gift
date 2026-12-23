@@ -1,0 +1,28 @@
+<view class="page" wx:if="{{brand}}">
+  <view class="brand-banner">
+    <image class="banner-logo" src="{{brand.logo}}" mode="aspectFit"></image>
+    <view class="banner-text">
+      <view class="banner-name">{{brand.name}}</view>
+      <view class="banner-en">{{brand.enName}}</view>
+      <view class="banner-slogan">{{brand.slogan}}</view>
+    </view>
+  </view>
+
+  <view class="section-title">主打产品</view>
+
+  <view class="product-list">
+    <block wx:for="{{brand.products}}" wx:key="id">
+      <view class="product-item" data-id="{{item.id}}" bindtap="onProductTap">
+        <image class="product-icon-img" src="{{item.image || brand.logo}}" mode="aspectFill"></image>
+        <view class="product-body">
+          <view class="product-top">
+            <text class="product-name">{{item.name}}</text>
+            <text wx:if="{{item.tag}}" class="product-tag">{{item.tag}}</text>
+          </view>
+          <view class="product-desc">{{item.desc}}</view>
+        </view>
+        <view class="product-arrow">›</view>
+      </view>
+    </block>
+  </view>
+</view>

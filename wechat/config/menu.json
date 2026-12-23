@@ -1,0 +1,2834 @@
+ {
+  "version": "1.5.0",
+  "updatedAt": "2026-12-22",
+  "defaultRecipientName": "鍜栧暋灏忓姪鎵?,
+  "remoteMenuUrl": "",
+  "optionPresets": {
+    "temperature": {
+      "key": "temperature",
+      "label": "娓╁害",
+      "required": true,
+      "choices": [
+        {
+          "id": "hot",
+          "name": "鐑?
+        },
+        {
+          "id": "less_hot",
+          "name": "娓╃儹"
+        },
+        {
+          "id": "iced",
+          "name": "鍐?
+        },
+        {
+          "id": "less_ice",
+          "name": "灏戝啺"
+        },
+        {
+          "id": "no_ice",
+          "name": "鍘诲啺"
+        }
+      ]
+    },
+    "sugar": {
+      "key": "sugar",
+      "label": "绯栧害",
+      "required": true,
+      "choices": [
+        {
+          "id": "full",
+          "name": "鏍囧噯绯?
+        },
+        {
+          "id": "half",
+          "name": "鍗婄硸"
+        },
+        {
+          "id": "less",
+          "name": "灏戠硸"
+        },
+        {
+          "id": "none",
+          "name": "鏃犵硸"
+        }
+      ]
+    },
+    "milk": {
+      "key": "milk",
+      "label": "濂跺簳",
+      "required": false,
+      "choices": [
+        {
+          "id": "whole",
+          "name": "鍏ㄨ剛濂?
+        },
+        {
+          "id": "oat",
+          "name": "鐕曢害濂?
+        },
+        {
+          "id": "soy",
+          "name": "璞嗗ザ"
+        },
+        {
+          "id": "skim",
+          "name": "鑴辫剛濂?
+        },
+        {
+          "id": "none",
+          "name": "鏃犲ザ"
+        }
+      ]
+    },
+    "size": {
+      "key": "size",
+      "label": "鏉瀷",
+      "required": true,
+      "choices": [
+        {
+          "id": "medium",
+          "name": "涓澂"
+        },
+        {
+          "id": "large",
+          "name": "澶ф澂"
+        },
+        {
+          "id": "xlarge",
+          "name": "瓒呭ぇ鏉?
+        }
+      ]
+    },
+    "espresso": {
+      "key": "espresso",
+      "label": "娴撶缉",
+      "required": false,
+      "choices": [
+        {
+          "id": "single",
+          "name": "鍗曚唤"
+        },
+        {
+          "id": "double",
+          "name": "鍙屼唤"
+        },
+        {
+          "id": "extra",
+          "name": "鍔犳祿"
+        }
+      ]
+    }
+  },
+  "brands": [
+    {
+      "id": "starbucks",
+      "name": "鏄熷反鍏?,
+      "enName": "Starbucks",
+      "slogan": "鏄熶韩姣忎竴鍒?,
+      "color": "#00704A",
+      "accent": "#1E3932",
+      "logo": "/coffee/StarBucks.jpg",
+      "products": [
+        {
+          "id": "sb-01",
+          "name": "棣ヨ姰鐧?,
+          "desc": "鏄熷反鍏嬬粡鍏稿挅鍟?,
+          "tag": "浜烘皵",
+          "image": "/images/products/starbucks/sb-01.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-02",
+          "name": "娴撻儊鍜栧暋鎷块搧",
+          "desc": "涓濇粦鐗涘ザ涓庢祿缂╁挅鍟?,
+          "tag": "浜烘皵",
+          "image": "/images/products/starbucks/sb-02.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-03",
+          "name": "鐒︾硸鐜涘鏈?,
+          "desc": "鏄熷反鍏嬬粡鍏稿挅鍟?,
+          "image": "/images/products/starbucks/sb-03.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-04",
+          "name": "棣欒崏椋庡懗鎷块搧",
+          "desc": "涓濇粦鐗涘ザ涓庢祿缂╁挅鍟?,
+          "image": "/images/products/starbucks/sb-04.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-05",
+          "name": "娉曞紡棣欒崏椋庡懗鎷块搧",
+          "desc": "涓濇粦鐗涘ザ涓庢祿缂╁挅鍟?,
+          "image": "/images/products/starbucks/sb-05.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-06",
+          "name": "姒涙灉椋庡懗鎷块搧",
+          "desc": "涓濇粦鐗涘ザ涓庢祿缂╁挅鍟?,
+          "image": "/images/products/starbucks/sb-06.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-07",
+          "name": "鐧鹃鏋滈鍛虫嬁閾?,
+          "desc": "涓濇粦鐗涘ザ涓庢祿缂╁挅鍟?,
+          "image": "/images/products/starbucks/sb-07.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-08",
+          "name": "鑾撹帗椋庡懗鎷块搧",
+          "desc": "涓濇粦鐗涘ザ涓庢祿缂╁挅鍟?,
+          "image": "/images/products/starbucks/sb-08.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-09",
+          "name": "绯鏂戞枔椋庡懗鎷块搧",
+          "desc": "涓濇粦鐗涘ザ涓庢祿缂╁挅鍟?,
+          "image": "/images/products/starbucks/sb-09.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-10",
+          "name": "鎽╁崱",
+          "desc": "鏄熷反鍏嬬粡鍏稿挅鍟?,
+          "image": "/images/products/starbucks/sb-10.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-11",
+          "name": "鎷块搧",
+          "desc": "涓濇粦鐗涘ザ涓庢祿缂╁挅鍟?,
+          "image": "/images/products/starbucks/sb-11.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-12",
+          "name": "鍗″竷濂囪",
+          "desc": "鏄熷反鍏嬬粡鍏稿挅鍟?,
+          "image": "/images/products/starbucks/sb-12.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-13",
+          "name": "杞叒鎷块搧",
+          "desc": "涓濇粦鐗涘ザ涓庢祿缂╁挅鍟?,
+          "image": "/images/products/starbucks/sb-13.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-14",
+          "name": "杞叒缇庡紡",
+          "desc": "娓呯埥鍥炵敇鐨勭編寮忓挅鍟?,
+          "image": "/images/products/starbucks/sb-14.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-15",
+          "name": "鐧鹃鏋滈鍛崇編寮?,
+          "desc": "娓呯埥鍥炵敇鐨勭編寮忓挅鍟?,
+          "image": "/images/products/starbucks/sb-15.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-16",
+          "name": "鑾撹帗椋庡懗缇庡紡",
+          "desc": "娓呯埥鍥炵敇鐨勭編寮忓挅鍟?,
+          "image": "/images/products/starbucks/sb-16.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-17",
+          "name": "娴风洂鐒︾硸椋庡懗缇庡紡",
+          "desc": "娓呯埥鍥炵敇鐨勭編寮忓挅鍟?,
+          "image": "/images/products/starbucks/sb-17.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-18",
+          "name": "绯鏂戞枔椋庡懗缇庡紡",
+          "desc": "娓呯埥鍥炵敇鐨勭編寮忓挅鍟?,
+          "image": "/images/products/starbucks/sb-18.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-19",
+          "name": "缇庡紡鍜栧暋",
+          "desc": "娓呯埥鍥炵敇鐨勭編寮忓挅鍟?,
+          "image": "/images/products/starbucks/sb-19.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-20",
+          "name": "娴撶缉搴蜂繚钃?,
+          "desc": "娴撻儊娴撶缉鍜栧暋",
+          "image": "/images/products/starbucks/sb-20.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-21",
+          "name": "娴撶缉鐜涘鏈?,
+          "desc": "鏄熷反鍏嬬粡鍏稿挅鍟?,
+          "image": "/images/products/starbucks/sb-21.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-22",
+          "name": "娴撶缉鍜栧暋",
+          "desc": "娴撻儊娴撶缉鍜栧暋",
+          "image": "/images/products/starbucks/sb-22.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-23",
+          "name": "楂樿泲鐧介Ε鑺櫧",
+          "desc": "鏄熷反鍏嬬粡鍏稿挅鍟?,
+          "image": "/images/products/starbucks/sb-23.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-24",
+          "name": "楂樿泲鐧芥嬁閾?,
+          "desc": "涓濇粦鐗涘ザ涓庢祿缂╁挅鍟?,
+          "image": "/images/products/starbucks/sb-24.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-25",
+          "name": "棣欒崏椋庡懗楂樿泲鐧芥嬁閾?,
+          "desc": "涓濇粦鐗涘ザ涓庢祿缂╁挅鍟?,
+          "image": "/images/products/starbucks/sb-25.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-26",
+          "name": "娴风洂鐒︾硸椋庡懗楂樿泲鐧芥嬁閾?,
+          "desc": "涓濇粦鐗涘ザ涓庢祿缂╁挅鍟?,
+          "image": "/images/products/starbucks/sb-26.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-27",
+          "name": "姣斿埄鏃堕粦宸ф嬁閾?,
+          "desc": "涓濇粦鐗涘ザ涓庢祿缂╁挅鍟?,
+          "image": "/images/products/starbucks/sb-27.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-28",
+          "name": "妞板瓙涓濈粧鐕曢害鎷块搧",
+          "desc": "涓濇粦鐗涘ザ涓庢祿缂╁挅鍟?,
+          "image": "/images/products/starbucks/sb-28.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-29",
+          "name": "鐕曢害鐒︾硸鐜涘鏈?,
+          "desc": "鏄熷反鍏嬬粡鍏稿挅鍟?,
+          "image": "/images/products/starbucks/sb-29.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-30",
+          "name": "鐕曢害鎷块搧",
+          "desc": "涓濇粦鐗涘ザ涓庢祿缂╁挅鍟?,
+          "image": "/images/products/starbucks/sb-30.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-31",
+          "name": "宸存棪鏈ㄦ嬁閾?,
+          "desc": "涓濇粦鐗涘ザ涓庢祿缂╁挅鍟?,
+          "image": "/images/products/starbucks/sb-31.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-32",
+          "name": "姒涙灉椋庡懗宸存棪鏈ㄦ嬁閾?,
+          "desc": "涓濇粦鐗涘ザ涓庢祿缂╁挅鍟?,
+          "image": "/images/products/starbucks/sb-32.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-33",
+          "name": "鐜懓20鎷块搧",
+          "desc": "涓濇粦鐗涘ザ涓庢祿缂╁挅鍟?,
+          "image": "/images/products/starbucks/sb-33.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-34",
+          "name": "鐜懓20缇庡紡",
+          "desc": "娓呯埥鍥炵敇鐨勭編寮忓挅鍟?,
+          "image": "/images/products/starbucks/sb-34.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-35",
+          "name": "绾㈣尪楦抽腐",
+          "desc": "鏄熷反鍏嬪挅鍟?,
+          "image": "/images/products/starbucks/sb-35.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-36",
+          "name": "鎶硅尪楦抽腐",
+          "desc": "鏄熷反鍏嬪挅鍟?,
+          "image": "/images/products/starbucks/sb-36.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-37",
+          "name": "娴风洂鐒︾硸椋庡懗鍐伴渿娴撶缉",
+          "desc": "娴撻儊娴撶缉鍜栧暋",
+          "image": "/images/products/starbucks/sb-37.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-38",
+          "name": "娉曞紡棣欒崏椋庡懗鍐伴渿娴撶缉",
+          "desc": "娴撻儊娴撶缉鍜栧暋",
+          "image": "/images/products/starbucks/sb-38.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-39",
+          "name": "姘旇嚧鍐疯悆鍜栧暋",
+          "desc": "浣庢俯鎱㈣悆锛屽彛鎰熼『婊?,
+          "image": "/images/products/starbucks/sb-39.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-40",
+          "name": "娉曞紡棣欒崏椋庡懗缁典簯鍐疯悆",
+          "desc": "浣庢俯鎱㈣悆锛屽彛鎰熼『婊?,
+          "image": "/images/products/starbucks/sb-40.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-41",
+          "name": "鍐疯悆鍐板挅鍟?,
+          "desc": "浣庢俯鎱㈣悆锛屽彛鎰熼『婊?,
+          "image": "/images/products/starbucks/sb-41.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-42",
+          "name": "铏瑰惛澹跺啿娉″挅鍟?,
+          "desc": "鏂伴矞璋冨埗鍜栧暋",
+          "image": "/images/products/starbucks/sb-42.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-43",
+          "name": "闆呰嚧鎵嬪啿鍜栧暋",
+          "desc": "鏂伴矞璋冨埗鍜栧暋",
+          "image": "/images/products/starbucks/sb-43.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-44",
+          "name": "鍜栧暋鍘嬫护澹跺啿娉″挅鍟?,
+          "desc": "鏂伴矞璋冨埗鍜栧暋",
+          "image": "/images/products/starbucks/sb-44.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-45",
+          "name": "缁忓吀鎵嬪啿鍜栧暋",
+          "desc": "鏂伴矞璋冨埗鍜栧暋",
+          "image": "/images/products/starbucks/sb-45.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-46",
+          "name": "椴滆悆婊存护鍜栧暋",
+          "desc": "鏂伴矞璋冨埗鍜栧暋",
+          "image": "/images/products/starbucks/sb-46.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-47",
+          "name": "鏄熷反鍏嬪瘑鎬濇湹鍜栧暋",
+          "desc": "鏂伴矞璋冨埗鍜栧暋",
+          "image": "/images/products/starbucks/sb-47.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar"
+          ]
+        },
+        {
+          "id": "sb-48",
+          "name": "鏂伴矞婊存护鍜栧暋",
+          "desc": "鏂伴矞璋冨埗鍜栧暋",
+          "image": "/images/products/starbucks/sb-48.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-49",
+          "name": "娴撳皬鏉嬁閾?,
+          "desc": "涓濇粦鐗涘ザ涓庢祿缂╁挅鍟?,
+          "image": "/images/products/starbucks/sb-49.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-50",
+          "name": "妞伴娴撳皬鏉嬁閾?,
+          "desc": "涓濇粦鐗涘ザ涓庢祿缂╁挅鍟?,
+          "image": "/images/products/starbucks/sb-50.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-51",
+          "name": "鎽╁崱鍙彲纰庣墖鏄熷啺涔?,
+          "desc": "鍐扮埥缁嗚吇鐨勬槦鍐颁箰",
+          "image": "/images/products/starbucks/sb-51.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-52",
+          "name": "鎽╁崱鏄熷啺涔?,
+          "desc": "鍐扮埥缁嗚吇鐨勬槦鍐颁箰",
+          "image": "/images/products/starbucks/sb-52.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-53",
+          "name": "鐒︾硸鍜栧暋鏄熷啺涔?,
+          "desc": "鍐扮埥缁嗚吇鐨勬槦鍐颁箰",
+          "image": "/images/products/starbucks/sb-53.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-54",
+          "name": "娴撶缉鍜栧暋鏄熷啺涔?,
+          "desc": "鍐扮埥缁嗚吇鐨勬槦鍐颁箰",
+          "image": "/images/products/starbucks/sb-54.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "sb-55",
+          "name": "姒涙灉椋庡懗鎽╁崱鏄熷啺涔?,
+          "desc": "鍐扮埥缁嗚吇鐨勬槦鍐颁箰",
+          "image": "/images/products/starbucks/sb-55.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "luckin",
+      "name": "鐟炲垢鍜栧暋",
+      "enName": "luckin coffee",
+      "slogan": "涓撲笟鍜栧暋鏂伴矞寮?,
+      "color": "#0022AB",
+      "accent": "#1A3AFF",
+      "logo": "/coffee/LuckinCoffee.jpg",
+      "products": [
+        {
+          "id": "lk-01",
+          "name": "宸存嬁鎷挎嬁閾?,
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/luckin/lk-01.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-02",
+          "name": "鏍囧噯缇庡紡",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/luckin/lk-02.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-03",
+          "name": "鑼朵細路鏈楀娆ц暰",
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/luckin/lk-03.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-04",
+          "name": "鑼朵細路娴撴钑?,
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/luckin/lk-04.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-05",
+          "name": "姗機缇庡紡",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/luckin/lk-05.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-06",
+          "name": "鍐嚦浜斿吇鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/luckin/lk-06.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-07",
+          "name": "楂樿泲鐧介钑夊彲鍙吀濂堕ギ",
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/luckin/lk-07.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-08",
+          "name": "娴风洂鍧氭灉缇庡紡",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/luckin/lk-08.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-09",
+          "name": "娴风洂鍧氭灉鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/luckin/lk-09.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-10",
+          "name": "榛戠硸鐝嶇彔娉板ザ",
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/luckin/lk-10.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-11",
+          "name": "鍔犳祿缇庡紡",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/luckin/lk-11.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-12",
+          "name": "缁忓吀娉板ザ",
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/luckin/lk-12.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-13",
+          "name": "鍙彲榛戝阀鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/luckin/lk-13.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-14",
+          "name": "鎶硅尪濂堕叒鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/luckin/lk-14.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-15",
+          "name": "鑼夎帀鑺遍鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/luckin/lk-15.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-16",
+          "name": "鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/luckin/lk-16.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-17",
+          "name": "鏌燙姘旀场缇庡紡",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/luckin/lk-17.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-18",
+          "name": "鑻规灉C缇庡紡",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/luckin/lk-18.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-19",
+          "name": "杞绘ぐ鑼夎帀鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/luckin/lk-19.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-20",
+          "name": "鍏ㄥ啺榛戝阀缇庡紡",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/luckin/lk-20.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-21",
+          "name": "涔抽吀鑿岀編寮?,
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/luckin/lk-21.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-22",
+          "name": "鐢熸ぐ鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/luckin/lk-22.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-23",
+          "name": "鐢熸ぐ鏉ㄦ灊鐢橀湶",
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/luckin/lk-23.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-24",
+          "name": "涓濈粧鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/luckin/lk-24.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-25",
+          "name": "娉板ザ楦抽腐鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/luckin/lk-25.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-26",
+          "name": "椴滆悆杞昏交鑼夎帀",
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/luckin/lk-26.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-27",
+          "name": "椴滃垏鏌燙缇庡紡",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/luckin/lk-27.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-28",
+          "name": "鍜告硶閰嘲濂?,
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/luckin/lk-28.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-29",
+          "name": "鍜歌姖澹眴涔虫嬁閾?,
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/luckin/lk-29.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-30",
+          "name": "鍜歌姖澹眴涔抽赋楦嬁閾?,
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/luckin/lk-30.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-31",
+          "name": "棣欒晧鍙彲閰稿ザ楗?,
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/luckin/lk-31.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-32",
+          "name": "灏忛粍娌圭編寮?,
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/luckin/lk-32.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-33",
+          "name": "灏忛粍娌规嬁閾?,
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/luckin/lk-33.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-34",
+          "name": "灏忓ザ閰嬁閾?,
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/luckin/lk-34.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-35",
+          "name": "鏌欳缇庡紡",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/luckin/lk-35.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-36",
+          "name": "浜戝崡娣辩儤缇庡紡",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/luckin/lk-36.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-37",
+          "name": "浜戝崡娣辩儤鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/luckin/lk-37.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-38",
+          "name": "绱憽钀勮寜鑾夊啺濂?,
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/luckin/lk-38.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "lk-39",
+          "name": "Hello鑻规灉鑼夎帀",
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/luckin/lk-39.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "manner",
+      "name": "Manner",
+      "enName": "Manner Coffee",
+      "slogan": "璁ょ湡瀵瑰緟姣忎竴鏉?,
+      "color": "#111111",
+      "accent": "#000000",
+      "logo": "/coffee/MannerCoffee.jpg",
+      "products": [
+        {
+          "id": "mn-01",
+          "name": "婢冲紡鐧藉挅鍟?,
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/manner/mn-01.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "mn-02",
+          "name": "鍐版缇庡紡",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/manner/mn-02.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "mn-03",
+          "name": "骞插缇庡紡",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/manner/mn-03.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "mn-04",
+          "name": "妗傝姳椋庡懗鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/manner/mn-04.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "mn-05",
+          "name": "榛戠硸鐕曢害鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/manner/mn-05.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "mn-06",
+          "name": "姗樼毊椋庡懗鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/manner/mn-06.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "mn-07",
+          "name": "鍗″竷濂囪",
+          "desc": "缁忓吀鍜栧暋",
+          "image": "/images/products/manner/mn-07.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "mn-08",
+          "name": "鍐疯悆鍜栧暋",
+          "desc": "鍐疯悆鐗硅皟",
+          "image": "/images/products/manner/mn-08.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "mn-09",
+          "name": "缁块噹浠欒釜",
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/manner/mn-09.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "mn-10",
+          "name": "缇庡紡鍜栧暋",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/manner/mn-10.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "mn-11",
+          "name": "鎽╁崱",
+          "desc": "缁忓吀鍜栧暋",
+          "image": "/images/products/manner/mn-11.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "mn-12",
+          "name": "鎶硅尪鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/manner/mn-12.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "mn-13",
+          "name": "鎷块搧鍜栧暋",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/manner/mn-13.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "mn-14",
+          "name": "娴撶缉鍜栧暋",
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/manner/mn-14.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "mn-15",
+          "name": "宸у厠鍔?,
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/manner/mn-15.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "mn-16",
+          "name": "姹ゅ姏缇庡紡",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/manner/mn-16.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "mn-17",
+          "name": "鐕曢害妗傝姳鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/manner/mn-17.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "mn-18",
+          "name": "鐕曢害鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/manner/mn-18.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "mn-19",
+          "name": "Dirty",
+          "desc": "鍐疯悆鐗硅皟",
+          "image": "/images/products/manner/mn-19.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tims",
+      "name": "Tims澶╁ソ",
+      "enName": "Tims",
+      "slogan": "鍔犲紡鍜栧暋鏃ュ父",
+      "color": "#C8102E",
+      "accent": "#8B0A1E",
+      "logo": "/coffee/Tims.jpg",
+      "products": [
+        {
+          "id": "tm-01",
+          "name": "姣斿埄鏃跺阀鍏嬪姏",
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/tims/tm-01.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "tm-02",
+          "name": "鍐扮編寮?,
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/tims/tm-02.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "tm-03",
+          "name": "鍐版嬁閾?,
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/tims/tm-03.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "tm-04",
+          "name": "娉曞紡棣欒崏鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/tims/tm-04.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "tm-05",
+          "name": "鏋硸鑲夋鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/tims/tm-05.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "tm-06",
+          "name": "棣ヨ姰鐧?,
+          "desc": "缁忓吀鍜栧暋",
+          "image": "/images/products/tims/tm-06.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "tm-07",
+          "name": "娴风洂鐒︾硸鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/tims/tm-07.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "tm-08",
+          "name": "鐒︾硸鐜涘鏈?,
+          "desc": "缁忓吀鍜栧暋",
+          "image": "/images/products/tims/tm-08.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "tm-09",
+          "name": "鍗″竷濂囪",
+          "desc": "缁忓吀鍜栧暋",
+          "image": "/images/products/tims/tm-09.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "tm-10",
+          "name": "鍐疯悆鍜栧暋",
+          "desc": "鍐疯悆鐗硅皟",
+          "image": "/images/products/tims/tm-10.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "tm-11",
+          "name": "鑽旀灊鐢熸ぐ鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/tims/tm-11.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "tm-12",
+          "name": "缇庡紡鍜栧暋",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/tims/tm-12.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "tm-13",
+          "name": "鎽╁崱",
+          "desc": "缁忓吀鍜栧暋",
+          "image": "/images/products/tims/tm-13.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "tm-14",
+          "name": "鎶硅尪鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/tims/tm-14.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "tm-15",
+          "name": "鎷块搧鍜栧暋",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/tims/tm-15.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "tm-16",
+          "name": "瑗跨彮鐗欐嬁閾?,
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/tims/tm-16.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "tm-17",
+          "name": "鐕曢害鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/tims/tm-17.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "tm-18",
+          "name": "姒涙灉鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/tims/tm-18.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "tm-19",
+          "name": "鑺濆＋涓夐噸濂忔嬁閾?,
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/tims/tm-19.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cotti",
+      "name": "搴撹开鍜栧暋",
+      "enName": "Cotti Coffee",
+      "slogan": "濂藉挅鍟★紝涓嶈吹",
+      "color": "#8C242C",
+      "accent": "#6B1A20",
+      "logo": "/coffee/CottiCoffee.jpg",
+      "products": [
+        {
+          "id": "ct-01",
+          "name": "瀹濈煶钁¤悇缇庡紡",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/cotti/ct-01.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ct-02",
+          "name": "娴风洂鐒︾硸闄ㄧ煶鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/cotti/ct-02.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ct-03",
+          "name": "閲戝娣辩儤缇庡紡",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/cotti/ct-03.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ct-04",
+          "name": "缁忓吀鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/cotti/ct-04.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ct-05",
+          "name": "绮捐悆婢崇櫧",
+          "desc": "缁忓吀鍜栧暋",
+          "image": "/images/products/cotti/ct-05.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ct-06",
+          "name": "鍗″竷濂囪",
+          "desc": "缁忓吀鍜栧暋",
+          "image": "/images/products/cotti/ct-06.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ct-07",
+          "name": "鑼夎帀鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/cotti/ct-07.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ct-08",
+          "name": "娼樺笗鏂摑妞版嬁閾?,
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/cotti/ct-08.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ct-09",
+          "name": "鐢熼叒鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/cotti/ct-09.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ct-10",
+          "name": "鐢熸ぐ鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/cotti/ct-10.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ct-11",
+          "name": "鍙屾ぐ鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/cotti/ct-11.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ct-12",
+          "name": "瑗胯タ閲岀編寮?,
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/cotti/ct-12.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ct-13",
+          "name": "灏忛粍娌规嬁閾?,
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/cotti/ct-13.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ct-14",
+          "name": "闃冲厜闈掓彁缇庡紡",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/cotti/ct-14.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ct-15",
+          "name": "鏉ㄦ灊鐢橀湶鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/cotti/ct-15.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ct-16",
+          "name": "鏌氳缇庡紡",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/cotti/ct-16.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ct-17",
+          "name": "鏈堜笅閲戞鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/cotti/ct-17.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arabica",
+      "name": "% Arabica",
+      "enName": "Arabica",
+      "slogan": "婧愯嚜浜兘鐨勫挅鍟＄編瀛?,
+      "color": "#111111",
+      "accent": "#000000",
+      "logo": "/coffee/Arabica.jpg",
+      "products": [
+        {
+          "id": "ar-01",
+          "name": "鐧界編寮?,
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/arabica/ar-01.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ar-02",
+          "name": "鐧芥懇鍗?,
+          "desc": "缁忓吀鍜栧暋",
+          "image": "/images/products/arabica/ar-02.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ar-03",
+          "name": "榛戝阀鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/arabica/ar-03.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ar-04",
+          "name": "浜兘鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/arabica/ar-04.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ar-05",
+          "name": "鍜栧暋鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/arabica/ar-05.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ar-06",
+          "name": "缇庡紡鍜栧暋",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/arabica/ar-06.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ar-07",
+          "name": "鎶硅尪鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/arabica/ar-07.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ar-08",
+          "name": "娴撶缉鍜栧暋",
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/arabica/ar-08.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ar-09",
+          "name": "娴撶缉鐜涘鏈?,
+          "desc": "缁忓吀鍜栧暋",
+          "image": "/images/products/arabica/ar-09.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ar-10",
+          "name": "娴撶缉姹ゅ姏",
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/arabica/ar-10.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ar-11",
+          "name": "鎵嬪啿Chemex",
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/arabica/ar-11.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ar-12",
+          "name": "瑗跨彮鐗欐嬁閾?,
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/arabica/ar-12.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ar-13",
+          "name": "澶忔棩缇庡紡",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/arabica/ar-13.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mstand",
+      "name": "M Stand",
+      "enName": "M Stand",
+      "slogan": "閮藉競绮惧搧鍜栧暋",
+      "color": "#111111",
+      "accent": "#000000",
+      "logo": "/coffee/MStand.jpg",
+      "products": [
+        {
+          "id": "ms-01",
+          "name": "婢崇櫧",
+          "desc": "缁忓吀鍜栧暋",
+          "image": "/images/products/mstand/ms-01.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ms-02",
+          "name": "鍐版憞榛勬潖缇庡紡",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/mstand/ms-02.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ms-03",
+          "name": "鍐版憞棣欐缇庡紡",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/mstand/ms-03.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ms-04",
+          "name": "娴风洂鑺濆＋鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/mstand/ms-04.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ms-05",
+          "name": "榛戠硸鐕曢害濂?,
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/mstand/ms-05.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ms-06",
+          "name": "鍗″竷濂囪",
+          "desc": "缁忓吀鍜栧暋",
+          "image": "/images/products/mstand/ms-06.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ms-07",
+          "name": "鍐疯悆",
+          "desc": "鍐疯悆鐗硅皟",
+          "image": "/images/products/mstand/ms-07.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ms-08",
+          "name": "缇庡紡",
+          "desc": "娓呯埥缇庡紡",
+          "image": "/images/products/mstand/ms-08.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ms-09",
+          "name": "鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/mstand/ms-09.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ms-10",
+          "name": "闈掗害鑽?,
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/mstand/ms-10.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ms-11",
+          "name": "鐢熸ぐDirty",
+          "desc": "鍐疯悆鐗硅皟",
+          "image": "/images/products/mstand/ms-11.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ms-12",
+          "name": "澶鑺濆＋濂跺挅",
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/mstand/ms-12.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ms-13",
+          "name": "瑗挎煔姘旀场鍐板挅",
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/mstand/ms-13.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ms-14",
+          "name": "椴滄ぐ鍐板挅",
+          "desc": "鍝佺墝浜烘皵楗搧",
+          "image": "/images/products/mstand/ms-14.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ms-15",
+          "name": "棣欑儰鍧氭灉鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/mstand/ms-15.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ms-16",
+          "name": "鐕曢害鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/mstand/ms-16.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ms-17",
+          "name": "鐕曢害鏇插鎷块搧",
+          "desc": "涓濇粦鎷块搧",
+          "image": "/images/products/mstand/ms-17.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "milk",
+            "espresso"
+          ]
+        },
+        {
+          "id": "ms-18",
+          "name": "Dirty",
+          "desc": "鍐疯悆鐗硅皟",
+          "image": "/images/products/mstand/ms-18.jpg",
+          "options": [
+            "size",
+            "temperature",
+            "sugar",
+            "espresso"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drunkbaker",
+      "name": "Drunk Baker",
+      "enName": "Drunk Baker",
+      "slogan": "閱夊績鐑樼剻",
+      "color": "#2B1810",
+      "accent": "#E8789A",
+      "logo": "/coffee/DrunkBaker.png",
+      "products": [
+        {
+          "id": "db-01",
+          "name": "鎶硅尪濂剁毊瀛愬啺鐗涘ザ鍘嬫墎鍙",
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鏂板搧",
+          "price": 29,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-02",
+          "name": "宸у厠鍔涗節閲嶅铔嬬硶",
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鏂板搧",
+          "price": 46,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-03",
+          "name": "绫冲竷涓佸ザ鐨瓙鍐扮墰濂剁洂闈㈠寘",
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鏂板搧",
+          "price": 22,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-04",
+          "name": "鑽夎帗鎶硅尪涔濋噸濂忚泲绯?,
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鏂板搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-05",
+          "name": "钃濊帗濂堕叒娉曟",
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鏂板搧",
+          "price": 29,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-06",
+          "name": "榛戝暏铔嬬硶",
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鏂板搧",
+          "price": 46,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-07",
+          "name": "榛戠敓宸х儰甯冭暰濂剁毊瀛愯礉鏋?,
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鎷涚墝",
+          "price": 46,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-08",
+          "name": "涔濆眰姒涘瓙宸у厠鍔涜泲绯?,
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鏂板搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-09",
+          "name": "寮€蹇冩灉纰辨按缁?,
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鏂板搧",
+          "price": 20,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-10",
+          "name": "鑽夎帗鑺濆＋铔嬬硶",
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鏂板搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-11",
+          "name": "姒涘瓙宸у厠鍔涚洂闈㈠寘",
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鏂板搧",
+          "price": 22,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-12",
+          "name": "甯冭暰绫冲竷涓佸ザ鐨瓙鍐扮墰濂跺帇鎵佸彲棰?,
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鏂板搧",
+          "price": 29,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-13",
+          "name": "鑽夎帗榛戠敓宸ц泲绯?,
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鏂板搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-14",
+          "name": "鑽夎帗甯冭暰濂剁毊瀛愯礉鏋?,
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鏂板搧",
+          "price": 34,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-15",
+          "name": "鑽夎帗鐑ゅ竷钑惧啺鐗涘ザ铔嬬硶",
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鏂板搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-16",
+          "name": "鑽夎帗鎶硅尪鏌氬瓙甯冭暰鐢熷阀铔嬬硶",
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鏂板搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-17",
+          "name": "鍗佸叚灞傞粦宸ф瀛愯杽鑴嗗ザ鐨瓙铔嬬硶",
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "浜烘皵",
+          "price": 70,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-18",
+          "name": "鍗佸叚灞傞粦宸ц崏鑾撹摑鑾撹杽鑴嗗ザ鐨瓙铔嬬硶",
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "浜烘皵",
+          "price": 82,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-19",
+          "name": "榛戝阀纾呰泲绯?,
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鐢滃搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-20",
+          "name": "鐚尗鑽夎帗榛戝阀鎻愭媺绫宠嫃",
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鐢滃搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-21",
+          "name": "鐙楃嫍宸у厠鍔涘眿甯冭暰鍙附闇插嵎",
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鐢滃搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-22",
+          "name": "鍗佷簩灞傛姽鑼剁敓宸ц泲绯?,
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鐢滃搧",
+          "price": 70,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-23",
+          "name": "鍗侀噸钃濊帗宸у厠鍔涜崏鑾撳啺鐗涘ザ铔嬬硶",
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鐢滃搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-24",
+          "name": "鍏噸濂忔姽鑼剁敓宸ц崏鑾撹泲绯?,
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鐢滃搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-25",
+          "name": "鍗侀噸榛戠敓宸ф瀛愯泲绯?,
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鐢滃搧",
+          "price": 70,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-26",
+          "name": "鍗佷簩灞傚ザ鐨瓙鍐扮墰濂惰泲绯?,
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鐢滃搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-27",
+          "name": "鑽夎帗钃濊帗濂剁毊瀛愰粍娌硅杽鑴嗛夯钖泲绯?,
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鐢滃搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-28",
+          "name": "榛勬补钖勮剢铔嬬硶",
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鐢滃搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-29",
+          "name": "涔濆眰鑽夎帗鏍戣帗鎶硅尪鏌氬瓙铔嬬硶",
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鐢滃搧",
+          "price": 70,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-30",
+          "name": "鍏鑽夎帗濂剁毊瀛愬啺鐗涘ザ铔嬬硶",
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鐢滃搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-31",
+          "name": "鍗佷簩灞傝摑鑾撹崏鑾撳ザ鐨瓙榛戝阀铔嬬硶",
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鐢滃搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-32",
+          "name": "涔濆眰榛戝阀鎻愭媺绫宠嫃鎾曟媺铔嬬硶",
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鐢滃搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-33",
+          "name": "鍗佷簩灞備集鐖佃尪濂剁毊瀛愬啺鐗涘ザ铔嬬硶",
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鐢滃搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-34",
+          "name": "鍗佸眰榛戠敓宸у反鏂厠铔嬬硶",
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鐢滃搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-35",
+          "name": "鎶硅尪鑼夎帀鍏噸濂忚泲绯?,
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鐢滃搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-36",
+          "name": "涔濆眰鎶硅尪钃濊帗宸у厠鍔涜泲绯?,
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "浜烘皵",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-37",
+          "name": "涔濆眰鎶硅尪甯冩湕灏艰泲绯?,
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鐢滃搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        },
+        {
+          "id": "db-38",
+          "name": "涔濆眰宸у厠鍔涜泲绯?,
+          "desc": "Drunk Baker 鎷涚墝鐑樼剻",
+          "tag": "鐢滃搧",
+          "price": 58,
+          "image": "/coffee/DrunkBaker.png",
+          "options": []
+        }
+      ]
+    }
+  ]
+}

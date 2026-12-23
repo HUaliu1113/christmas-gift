@@ -1,0 +1,156 @@
+.page {
+  min-height: 100vh;
+  position: relative;
+  background: linear-gradient(180deg, #FFF7FB 0%, #FFE9F2 42%, #FFF5F9 100%);
+  overflow: hidden;
+}
+
+.bg {
+  position: absolute;
+  left: -20%;
+  top: -10%;
+  width: 140%;
+  height: 52vh;
+  background: linear-gradient(160deg, #F7A8C0 0%, #FF8FB5 48%, #FFB6D0 100%);
+  border-bottom-left-radius: 48% 18%;
+  border-bottom-right-radius: 48% 18%;
+  box-shadow: 0 24rpx 60rpx rgba(232, 120, 160, 0.28);
+}
+
+.bg::after {
+  content: '';
+  position: absolute;
+  right: 8%;
+  top: 18%;
+  width: 220rpx;
+  height: 220rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  padding: 160rpx 48rpx 48rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.logo {
+  width: 148rpx;
+  height: 148rpx;
+  border-radius: 36rpx;
+  border: 6rpx solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 16rpx 40rpx rgba(200, 80, 130, 0.28);
+}
+
+.brand {
+  margin-top: 28rpx;
+  font-size: 48rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+  letter-spacing: 2rpx;
+  text-shadow: 0 6rpx 18rpx rgba(160, 60, 100, 0.28);
+}
+
+.slogan {
+  margin-top: 12rpx;
+  font-size: 26rpx;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.form {
+  width: 100%;
+  margin-top: 72rpx;
+  padding: 40rpx 32rpx 32rpx;
+  border-radius: 32rpx;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1rpx solid rgba(255, 186, 210, 0.65);
+  box-shadow: 0 16rpx 48rpx rgba(232, 140, 175, 0.16);
+}
+
+.avatar-btn {
+  padding: 0;
+  margin: 0 auto 28rpx;
+  background: transparent;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: auto;
+  line-height: 1.2;
+}
+
+.avatar-btn::after {
+  border: none;
+}
+
+.avatar {
+  width: 140rpx;
+  height: 140rpx;
+  border-radius: 50%;
+  background: #FFE8F1;
+  border: 4rpx solid #FFD0E0;
+}
+
+.avatar-tip {
+  margin-top: 12rpx;
+  font-size: 22rpx;
+  color: #C47A92;
+}
+
+.field {
+  margin-top: 8rpx;
+}
+
+.label {
+  font-size: 24rpx;
+  color: #C47A92;
+  margin-bottom: 12rpx;
+}
+
+.input {
+  height: 88rpx;
+  padding: 0 24rpx;
+  border-radius: 16rpx;
+  background: #FFF8FB;
+  border: 1rpx solid rgba(255, 186, 210, 0.55);
+  font-size: 30rpx;
+  color: #5A2A3A;
+}
+
+.login-btn {
+  margin-top: 48rpx;
+  width: 100%;
+  height: 96rpx;
+  padding: 0;
+  border-radius: 48rpx;
+  background: linear-gradient(135deg, #F78FB0 0%, #E8789A 100%);
+  color: #FFFFFF;
+  font-size: 32rpx;
+  font-weight: 600;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1;
+  box-shadow: 0 12rpx 28rpx rgba(232, 120, 154, 0.35);
+}
+
+.login-btn::after {
+  border: none;
+}
+
+.login-btn[disabled] {
+  opacity: 0.55;
+}
+
+.legal {
+  margin-top: 28rpx;
+  font-size: 22rpx;
+  color: #C47A92;
+  text-align: center;
+  line-height: 1.5;
+}

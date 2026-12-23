@@ -1,0 +1,56 @@
+<view class="page">
+  <view class="top">
+    <view class="game-name">{{gameTitle}}</view>
+    <view class="mode-tabs">
+      <view class="tab {{mode==='local2p' ? 'on' : ''}}" data-mode="local2p" bindtap="onSwitchMode">面对面同屏</view>
+      <view class="tab {{mode==='solo' ? 'on' : ''}}" data-mode="solo" bindtap="onSwitchMode">单人练习</view>
+    </view>
+  </view>
+
+  <!-- 色子 -->
+  <block wx:if="{{type==='dice'}}">
+    <view class="board">
+      <view class="seat">
+        <view class="seat-name">{{mode==='solo' ? '我' : '玩家1'}}</view>
+        <view class="dice-face {{rolling && diceTurn==='p1' ? 'spin' : ''}}">{{diceP1 || '🎲'}}</view>
+        <view class="score">点数 {{diceScore1 || '-'}}</view>
+        <view class="act-btn" wx:if="{{canPlayP1}}" bindtap="onDiceRoll" data-who="p1">掷色子</view>
+      </view>
+      <view class="vs">VS</view>
+      <view class="seat">
+        <view class="seat-name">{{mode==='solo' ? '电脑' : '玩家2'}}</view>
+        <view class="dice-face {{rolling && diceTurn==='p2' ? 'spin' : ''}}">{{diceP2 || '🎲'}}</view>
+        <view class="score">点数 {{diceScore2 || '-'}}</view>
+        <view class="act-btn" wx:if="{{canPlayP2}}" bindtap="onDiceRoll" data-who="p2">掷色子</view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 猜拳 -->
+  <block wx:if="{{type==='rps'}}">
+    <view class="board column">
+      <view class="seat wide">
+        <view class="seat-name">{{mode==='solo' ? '我' : '玩家1（上方）'}}</view>
+        <view class="rps-pick">{{rpsShow1}}</view>
+        <view class="rps-row" wx:if="{{canPlayP1}}">
+          <view class="rps-btn" data-who="p1" data-choice="rock" bindtap="onRpsPick">✊</view>
+          <view class="rps-btn" data-who="p1" data-choice="scissors" bindtap="onRpsPick">✌️</view>
+          <view class="rps-btn" data-who="p1" data-choice="paper" bindtap="onRpsPick">✋</view>
+        </view>
+      </view>
+      <view class="vs">VS</view>
+      <view class="seat wide">
+        <view class="seat-name">{{mode==='solo' ? '电脑' : '玩家2（下方）'}}</view>
+        <view class="rps-pick">{{rpsShow2}}</view>
+        <view class="rps-row" wx:if="{{canPlayP2}}">
+          <view class="rps-btn" data-who="p2" data-choice="rock" bindtap="onRpsPick">✊</view>
+          <view class="rps-btn" data-who="p2" data-choice="scissors" bindtap="onRpsPick">✌️</view>
+          <view class="rps-btn" data-who="p2" data-choice="paper" bindtap="onRpsPick">✋</view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <view class="result" wx:if="{{resultText}}">{{resultText}}</view>
+  <view class="again" bindtap="onReset">再来一局</view>
+</view>

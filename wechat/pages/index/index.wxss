@@ -1,0 +1,432 @@
+.page {
+  position: relative;
+  min-height: 100vh;
+  padding: 32rpx 28rpx 48rpx;
+  overflow: hidden;
+  background: linear-gradient(180deg, #FFF7FB 0%, #FFE9F2 42%, #FFF5F9 100%);
+}
+
+.bg-glow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(8rpx);
+  z-index: 0;
+}
+
+.bg-glow-a {
+  width: 420rpx;
+  height: 420rpx;
+  left: -120rpx;
+  top: -80rpx;
+  background: radial-gradient(circle, rgba(255, 182, 210, 0.55) 0%, rgba(255, 182, 210, 0) 70%);
+}
+
+.bg-glow-b {
+  width: 480rpx;
+  height: 480rpx;
+  right: -160rpx;
+  top: 280rpx;
+  background: radial-gradient(circle, rgba(255, 214, 232, 0.7) 0%, rgba(255, 214, 232, 0) 72%);
+}
+
+.user-bar,
+.hero,
+.loading,
+.brand-grid,
+.records-entry {
+  position: relative;
+  z-index: 1;
+}
+
+.user-bar {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8rpx;
+  padding: 12rpx 8rpx 4rpx;
+}
+
+.user-avatar {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 50%;
+  background: #FFE4EF;
+  margin-right: 14rpx;
+  border: 2rpx solid rgba(255, 255, 255, 0.9);
+}
+
+.user-name {
+  flex: 1;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #5A2A3A;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-logout {
+  font-size: 24rpx;
+  color: #C47A92;
+  padding: 8rpx 12rpx;
+}
+
+.hero {
+  padding: 24rpx 8rpx 36rpx;
+}
+
+.hero-logo {
+  width: 128rpx;
+  height: 128rpx;
+  border-radius: 32rpx;
+  margin-bottom: 20rpx;
+  display: block;
+  background-color: #FFE8F1;
+  box-shadow: 0 16rpx 40rpx rgba(232, 120, 160, 0.22);
+}
+
+.hero-kicker {
+  font-size: 22rpx;
+  letter-spacing: 4rpx;
+  color: #E891A8;
+  margin-bottom: 16rpx;
+  font-weight: 600;
+}
+
+.hero-title {
+  font-size: 56rpx;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #5A2A3A;
+  text-shadow: 0 8rpx 24rpx rgba(255, 160, 190, 0.35);
+}
+
+.random-card {
+  position: relative;
+  overflow: hidden;
+  margin-top: 36rpx;
+  padding: 28rpx 28rpx 28rpx 24rpx;
+  border-radius: 32rpx;
+  background: linear-gradient(135deg, #F7A8C0 0%, #FF8FB5 48%, #FFB6D0 100%);
+  display: flex;
+  align-items: center;
+  box-shadow: 0 20rpx 48rpx rgba(232, 120, 160, 0.35);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.random-card.is-pressed {
+  transform: scale(0.98);
+  opacity: 0.92;
+}
+
+.random-card.is-busy {
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.random-glow {
+  position: absolute;
+  right: -40rpx;
+  top: -60rpx;
+  width: 220rpx;
+  height: 220rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.random-icon-wrap {
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 24rpx;
+  background: rgba(255, 255, 255, 0.28);
+  border: 1rpx solid rgba(255, 255, 255, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-right: 22rpx;
+  position: relative;
+  z-index: 1;
+}
+
+.random-dice {
+  font-size: 40rpx;
+  line-height: 1;
+}
+
+.random-copy {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.random-title {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+  letter-spacing: 1rpx;
+  text-shadow: 0 4rpx 12rpx rgba(160, 60, 100, 0.25);
+}
+
+.random-arrow {
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  color: #FFFFFF;
+  font-size: 36rpx;
+  line-height: 44rpx;
+  text-align: center;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.games-card {
+  position: relative;
+  overflow: hidden;
+  margin-top: 20rpx;
+  padding: 28rpx 28rpx 28rpx 24rpx;
+  border-radius: 32rpx;
+  background: linear-gradient(135deg, #FFB6D0 0%, #F78FB0 48%, #F7A8C0 100%);
+  display: flex;
+  align-items: center;
+  box-shadow: 0 20rpx 48rpx rgba(232, 120, 160, 0.32);
+}
+
+.games-glow {
+  position: absolute;
+  right: -40rpx;
+  top: -60rpx;
+  width: 220rpx;
+  height: 220rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.games-icon-wrap {
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 24rpx;
+  background: rgba(255, 255, 255, 0.28);
+  border: 1rpx solid rgba(255, 255, 255, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-right: 22rpx;
+  position: relative;
+  z-index: 1;
+}
+
+.games-emoji {
+  font-size: 40rpx;
+  line-height: 1;
+}
+
+.games-copy {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.games-title {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+  letter-spacing: 1rpx;
+  text-shadow: 0 4rpx 12rpx rgba(160, 60, 100, 0.25);
+}
+
+.games-arrow {
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  color: #FFFFFF;
+  font-size: 36rpx;
+  line-height: 44rpx;
+  text-align: center;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.loading {
+  padding: 80rpx 0;
+  text-align: center;
+  color: #C47A92;
+  font-size: 28rpx;
+}
+
+.brand-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.brand-card {
+  width: 48%;
+  margin-bottom: 24rpx;
+  border-radius: 28rpx;
+  padding: 24rpx 20rpx 28rpx;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1rpx solid rgba(255, 186, 210, 0.65);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 14rpx 36rpx rgba(232, 140, 175, 0.12);
+}
+
+.brand-logo-wrap {
+  width: 100%;
+  height: 220rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16rpx;
+  background: linear-gradient(180deg, #FFF8FB 0%, #FFEAF2 100%);
+  border-radius: 20rpx;
+  overflow: hidden;
+}
+
+.brand-logo {
+  width: 180rpx;
+  height: 180rpx;
+}
+
+.brand-name {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #5A2A3A;
+  text-align: center;
+}
+
+.brand-en {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: #C47A92;
+  text-align: center;
+}
+
+.feedback-mini {
+  margin-top: 20rpx;
+  display: inline-flex;
+  align-items: center;
+  padding: 14rpx 24rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid rgba(255, 170, 200, 0.7);
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 8rpx 24rpx rgba(232, 140, 175, 0.15);
+}
+
+.feedback-mini-icon {
+  font-size: 26rpx;
+  margin-right: 8rpx;
+}
+
+.feedback-mini-text {
+  font-size: 24rpx;
+  color: #C45A7A;
+  font-weight: 600;
+}
+
+.records-entry {
+  margin-top: 12rpx;
+  margin-bottom: 24rpx;
+  text-align: center;
+  font-size: 26rpx;
+  color: #E891A8;
+  font-weight: 600;
+  padding: 20rpx;
+}
+
+/* —— 随机抽取遮罩 —— */
+.roll-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 1000;
+  background: rgba(90, 42, 58, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48rpx;
+}
+
+.roll-panel {
+  width: 100%;
+  max-width: 620rpx;
+  border-radius: 40rpx;
+  padding: 48rpx 40rpx 56rpx;
+  background: linear-gradient(165deg, #FFFFFF 0%, #FFF0F6 55%, #FFE4EF 100%);
+  box-shadow: 0 28rpx 80rpx rgba(180, 70, 120, 0.28);
+  text-align: center;
+  border: 2rpx solid rgba(255, 190, 215, 0.8);
+}
+
+.roll-phase {
+  font-size: 26rpx;
+  letter-spacing: 6rpx;
+  color: #E891A8;
+  font-weight: 600;
+  margin-bottom: 28rpx;
+}
+
+.roll-stage {
+  min-height: 280rpx;
+  border-radius: 28rpx;
+  padding: 32rpx 24rpx;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1rpx solid rgba(255, 186, 210, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.roll-stage.is-hit {
+  transform: scale(1.04);
+  box-shadow: 0 0 0 6rpx rgba(255, 143, 181, 0.35),
+    0 16rpx 40rpx rgba(232, 120, 160, 0.28);
+}
+
+.roll-logo {
+  width: 140rpx;
+  height: 140rpx;
+  margin-bottom: 16rpx;
+  border-radius: 24rpx;
+  background: #FFF8FB;
+}
+
+.roll-name {
+  font-size: 44rpx;
+  font-weight: 700;
+  color: #5A2A3A;
+  line-height: 1.3;
+  word-break: break-all;
+}
+
+.roll-hint {
+  margin-top: 28rpx;
+  font-size: 28rpx;
+  color: #E8789A;
+  font-weight: 600;
+  letter-spacing: 2rpx;
+  animation: softPulse 0.9s ease-in-out infinite;
+}
+
+@keyframes softPulse {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
