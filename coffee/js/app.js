@@ -736,7 +736,11 @@
         ? '<div class="brand-grid">' + brandHtml + '</div>'
         : '<div class="empty">菜单加载中…</div>') +
       '</section>' +
+      '<div class="records-row">' +
       '<button type="button" class="records-entry" data-action="records">查看拍照记录 ›</button>' +
+      '<span class="records-sep" aria-hidden="true">·</span>' +
+      '<button type="button" class="records-entry" data-action="orders">点单记录 ›</button>' +
+      '</div>' +
       '<div class="roll-mask" id="roll-mask">' +
       '<div class="roll-panel">' +
       '<div class="roll-phase" id="roll-phase"></div>' +
@@ -842,6 +846,10 @@
       }
       if (action === 'records') {
         navigate('#/records');
+        return;
+      }
+      if (action === 'orders') {
+        navigate('#/orders');
         return;
       }
       if (action === 'random') {
@@ -1218,6 +1226,17 @@
             邮箱: recipientEmail || DEFAULT_EMAIL
           }
         })
+          .then(function () {
+            var user = getUser();
+            if (window.OrderStore) {
+              return window.OrderStore.addOrder({
+                name: (user && user.nickName) || '',
+                order: order
+              }).catch(function () {
+                // 公开记录失败不阻断点单成功
+              });
+            }
+          })
           .then(function () {
             hideLoading();
             return showLoveQuoteModal();
@@ -1625,6 +1644,130 @@
           return;
         }
         navigate('#/photo?id=' + encodeURIComponent(pid));
+      }
+    });
+
+    load();
+  }
+
+  function renderOrders(root) {
+    var store = window.OrderStore;
+    var orders = store && store.readCache ? store.readCache() : [];
+
+    function renderList(list) {
+      if (!list || !list.length) {
+        return '<div class="board-empty">还没有点单记录，去点一杯吧</div>';
+      }
+      return list
+        .map(function (item) {
+          var specs = (item.selections || [])
+            .map(function (s) {
+              return (
+                '<div class="order-sub">' +
+                escapeHtml(s.label || '') +
+                ' · ' +
+                escapeHtml(s.value || '') +
+                '</div>'
+              );
+            })
+            .join('');
+          return (
+            '<article class="card album-card">' +
+            '<div class="rec-head"><div class="rec-title">' +
+            escapeHtml(item.name || '匿名') +
+            '</div><div class="rec-time">' +
+            escapeHtml(item.createdAt || '') +
+            '</div></div>' +
+            '<div class="album-order">' +
+            escapeHtml(item.brandName || '') +
+            (item.productName
+              ? ' · ' + escapeHtml(item.productName)
+              : '') +
+            '</div>' +
+            specs +
+            (item.remark
+              ? '<div class="rec-note">' + escapeHtml(item.remark) + '</div>'
+              : '') +
+            '<button type="button" class="rec-del" data-action="delete" data-id="' +
+            escapeHtml(item.id || '') +
+            '">删除</button></article>'
+          );
+        })
+        .join('');
+    }
+
+    function paint(list, statusText) {
+      root.innerHTML =
+        '<div class="page board-page">' +
+        glows() +
+        navBack('首页') +
+        '<section class="panel-hero">' +
+        '<p class="hero-kicker">Orders</p>' +
+        '<h1 class="game-hero-title">点单记录</h1>' +
+        '<p class="game-hero-sub">所有人都能看见 · 留下点过的那一杯</p>' +
+        '</section>' +
+        '<div class="board-toolbar">' +
+        '<span class="board-status">' +
+        escapeHtml(statusText || '') +
+        '</span>' +
+        '<button type="button" class="board-refresh" data-action="refresh">刷新</button>' +
+        '</div>' +
+        '<div class="board-list" id="order-list">' +
+        renderList(list) +
+        '</div></div>';
+    }
+
+    function load() {
+      if (!store) {
+        paint([], '记录服务未加载');
+        return;
+      }
+      paint(orders, '加载中…');
+      store
+        .fetchOrders()
+        .then(function (list) {
+          orders = list || [];
+          paint(orders, '共 ' + orders.length + ' 条');
+        })
+        .catch(function (err) {
+          paint(orders, (err && err.message) || '加载失败');
+        });
+    }
+
+    root.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-action]');
+      if (!t) return;
+      var action = t.getAttribute('data-action');
+      if (action === 'back') {
+        navigate('#/home');
+        return;
+      }
+      if (action === 'refresh') {
+        load();
+        return;
+      }
+      if (action === 'delete') {
+        var oid = t.getAttribute('data-id');
+        if (!oid || !store) return;
+        confirmModal({
+          title: '删除点单记录',
+          content: '确定删除这条点单记录吗？删除后所有人都看不见。'
+        }).then(function (ok) {
+          if (!ok) return;
+          showLoading('删除中…');
+          store
+            .removeOrder(oid)
+            .then(function (list) {
+              hideLoading();
+              orders = list || [];
+              toast('已删除');
+              paint(orders, '共 ' + orders.length + ' 条');
+            })
+            .catch(function (err) {
+              hideLoading();
+              toast((err && err.message) || '删除失败');
+            });
+        });
       }
     });
 
@@ -2506,6 +2649,9 @@
         break;
       case '/records':
         renderRecords(root);
+        break;
+      case '/orders':
+        renderOrders(root);
         break;
       case '/board':
         renderBoard(root);
