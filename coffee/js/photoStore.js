@@ -1,14 +1,17 @@
 /**
- * 公开拍照记录 — 每条记录单独存 MantleDB，避免整本相册被覆盖/读空
- * posts/{id} 存元数据；photos/{id} 存压缩图
+ * 公开拍照记录
+ * - album：元数据索引（与留言墙同款，可靠读写）
+ * - posts/{id}：单条备份
+ * - photos/{id}：压缩图
  */
 (function (global) {
   'use strict';
 
   var NS = 'hello-miss-han-coffee';
   var API_ROOT = 'https://mantledb.sh/v2/' + NS + '/';
+  var ALBUM_API = API_ROOT + 'album';
   var LIST_API = 'https://mantledb.sh/v2/list/' + NS;
-  var CACHE_KEY = 'coffee_photo_album_v2';
+  var CACHE_KEY = 'coffee_photo_album_v3';
   var MAX_JSON = 62000;
   var MAX_ALBUM = 60;
   var MAX_PHOTOS_PER_POST = 3;
@@ -28,6 +31,17 @@
       var data = raw ? JSON.parse(raw) : null;
       if (data && Array.isArray(data.items)) return data.items;
     } catch (e) {}
+    // 兼容上一版缓存，避免升级后首屏空白
+    try {
+      var legacy = localStorage.getItem('coffee_photo_album_v2');
+      var d2 = legacy ? JSON.parse(legacy) : null;
+      if (d2 && Array.isArray(d2.items) && d2.items.length) return d2.items;
+    } catch (e2) {}
+    try {
+      var v1 = localStorage.getItem('coffee_photo_album_v1');
+      var d1 = v1 ? JSON.parse(v1) : null;
+      if (d1 && Array.isArray(d1.items) && d1.items.length) return d1.items;
+    } catch (e3) {}
     return [];
   }
 
@@ -212,15 +226,57 @@
     });
   }
 
-  /** 兼容旧版整本 album；新版按 posts/* 列表 */
-  function fetchAlbum() {
+  function dedupe(items) {
+    var seen = {};
+    return (items || []).filter(function (it) {
+      if (!it || !it.id || seen[it.id]) return false;
+      seen[it.id] = true;
+      return true;
+    });
+  }
+
+  function normalizeAlbum(payload) {
+    var list = [];
+    if (payload && Array.isArray(payload.items)) list = payload.items;
+    else if (Array.isArray(payload)) list = payload;
+    return dedupe(
+      sortPosts(list.map(normalizePost).filter(Boolean)).slice(0, MAX_ALBUM)
+    );
+  }
+
+  function saveAlbum(items) {
+    var body = {
+      items: dedupe(sortPosts(items || [])).slice(0, MAX_ALBUM),
+      updatedAt: Date.now()
+    };
+    return fetch(ALBUM_API, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.text().then(function (t) {
+          throw new Error(
+            (t && t.slice(0, 120)) || '相册保存失败（' + res.status + '）'
+          );
+        });
+      }
+      writeCache(body.items);
+      return body.items;
+    });
+  }
+
+  function fetchPostsFromList() {
     return fetch(LIST_API, {
       method: 'GET',
       headers: { Accept: 'application/json' },
       cache: 'no-store'
     })
       .then(function (res) {
-        if (!res.ok) throw new Error('相册列表加载失败（' + res.status + '）');
+        if (!res.ok) return [];
         return res.json();
       })
       .then(function (data) {
@@ -233,25 +289,7 @@
             return p && p.indexOf('posts/') === 0;
           })
           .slice(0, MAX_ALBUM);
-
-        if (!postPaths.length) {
-          // 兼容旧 album 单文件
-          return getJson('album').then(function (legacy) {
-            var legacyItems = [];
-            if (legacy && Array.isArray(legacy.items)) {
-              legacyItems = legacy.items
-                .map(normalizePost)
-                .filter(Boolean);
-            }
-            if (legacyItems.length) {
-              writeCache(legacyItems);
-              return legacyItems;
-            }
-            var cached = readCache();
-            return cached;
-          });
-        }
-
+        if (!postPaths.length) return [];
         return Promise.all(
           postPaths.map(function (path) {
             return getJson(path).catch(function () {
@@ -259,15 +297,35 @@
             });
           })
         ).then(function (rows) {
-          var items = sortPosts(
-            rows.map(normalizePost).filter(Boolean)
-          ).slice(0, MAX_ALBUM);
-          if (items.length) writeCache(items);
-          else {
-            var cached = readCache();
-            if (cached.length) return cached;
+          return rows.map(normalizePost).filter(Boolean);
+        });
+      })
+      .catch(function () {
+        return [];
+      });
+  }
+
+  /** 优先读 album 索引，再合并 posts/* 备份；空结果不覆盖本地已有缓存 */
+  function fetchAlbum() {
+    return getJson('album')
+      .then(function (data) {
+        var fromAlbum = normalizeAlbum(data);
+        return fetchPostsFromList().then(function (fromPosts) {
+          var merged = dedupe(
+            sortPosts(fromAlbum.concat(fromPosts)).slice(0, MAX_ALBUM)
+          );
+          if (merged.length) {
+            writeCache(merged);
+            // 若 posts 有而 album 缺，回填索引，方便下次直接读
+            if (fromPosts.length && fromAlbum.length < merged.length) {
+              saveAlbum(merged).catch(function () {});
+            }
+            return merged;
           }
-          return items;
+          var cached = readCache();
+          if (cached.length) return cached;
+          writeCache([]);
+          return [];
         });
       })
       .catch(function (err) {
@@ -307,62 +365,99 @@
           : null
       };
 
-      var path = 'posts/' + encodeURIComponent(entry.id);
-      return putJson(path, entry)
-        .then(function () {
-          // 读回校验，确认云端已落盘
-          return getJson(path).then(function (saved) {
-            if (!saved || !saved.id) {
-              throw new Error('发布未成功保存，请重试');
-            }
-            var cached = readCache();
-            var next = sortPosts(
-              [normalizePost(entry)].concat(cached).filter(Boolean)
-            ).slice(0, MAX_ALBUM);
-            // 去重
-            var seen = {};
-            next = next.filter(function (it) {
-              if (!it.id || seen[it.id]) return false;
-              seen[it.id] = true;
-              return true;
+      // 单条备份（失败不阻断）
+      putJson('posts/' + encodeURIComponent(entry.id), entry).catch(
+        function () {}
+      );
+
+      function attempt(retriesLeft) {
+        return fetchAlbum()
+          .then(function (items) {
+            var next = dedupe(
+              sortPosts([entry].concat(items || [])).slice(0, MAX_ALBUM)
+            );
+            return saveAlbum(next).then(function (saved) {
+              // 读回校验
+              return getJson('album').then(function (remote) {
+                var remoteItems = normalizeAlbum(remote);
+                var ok = remoteItems.some(function (it) {
+                  return it && it.id === entry.id;
+                });
+                if (!ok) {
+                  throw new Error('发布未成功落盘，请重试');
+                }
+                writeCache(remoteItems.length ? remoteItems : saved);
+                return {
+                  entry: entry,
+                  items: remoteItems.length ? remoteItems : saved,
+                  uploaded: uploaded
+                };
+              });
             });
-            writeCache(next);
-            return { entry: entry, items: next, uploaded: uploaded };
+          })
+          .catch(function (err) {
+            if (retriesLeft > 0) {
+              return new Promise(function (resolve) {
+                setTimeout(resolve, 280 + Math.random() * 400);
+              }).then(function () {
+                return attempt(retriesLeft - 1);
+              });
+            }
+            throw err;
           });
-        });
+      }
+
+      return attempt(2);
     });
   }
 
   function removeAlbumEntry(id) {
     if (!id) return Promise.reject(new Error('无效记录'));
-    var path = 'posts/' + encodeURIComponent(id);
-    return getJson(path)
-      .then(function (post) {
-        var photoIds = (post && post.photoIds) || [];
-        return deleteJson(path).then(function () {
-          // 尽量清理图片，失败忽略
-          return Promise.all(
-            photoIds.map(function (pid) {
-              return deleteJson('photos/' + encodeURIComponent(pid)).catch(
+
+    function attempt(retriesLeft) {
+      return fetchAlbum()
+        .then(function (items) {
+          var target = (items || []).filter(function (m) {
+            return m && m.id === id;
+          })[0];
+          var next = (items || []).filter(function (m) {
+            return m && m.id !== id;
+          });
+          if (next.length === (items || []).length && !target) {
+            // 仍尝试删 posts 备份
+            return deleteJson('posts/' + encodeURIComponent(id))
+              .catch(function () {})
+              .then(function () {
+                throw new Error('记录不存在或已删除');
+              });
+          }
+          var photoIds = (target && target.photoIds) || [];
+          return saveAlbum(next).then(function (saved) {
+            deleteJson('posts/' + encodeURIComponent(id)).catch(function () {});
+            photoIds.forEach(function (pid) {
+              deleteJson('photos/' + encodeURIComponent(pid)).catch(
                 function () {}
               );
-            })
-          );
+            });
+            return saved;
+          });
+        })
+        .catch(function (err) {
+          if (
+            retriesLeft > 0 &&
+            String(err.message || '').indexOf('不存在') < 0
+          ) {
+            return new Promise(function (resolve) {
+              setTimeout(resolve, 280 + Math.random() * 400);
+            }).then(function () {
+              return attempt(retriesLeft - 1);
+            });
+          }
+          throw err;
         });
-      })
-      .catch(function () {
-        // 旧版可能只在 album 聚合里，仍从缓存移除
-        return deleteJson(path).catch(function () {});
-      })
-      .then(function () {
-        var next = readCache().filter(function (m) {
-          return m && m.id !== id;
-        });
-        writeCache(next);
-        return fetchAlbum().catch(function () {
-          return next;
-        });
-      });
+    }
+
+    return attempt(2);
   }
 
   global.PhotoStore = {
