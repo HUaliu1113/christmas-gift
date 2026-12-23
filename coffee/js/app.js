@@ -736,7 +736,7 @@
         ? '<div class="brand-grid">' + brandHtml + '</div>'
         : '<div class="empty">菜单加载中…</div>') +
       '</section>' +
-      '<button type="button" class="records-entry" data-action="records">查看奖励记录 ›</button>' +
+      '<button type="button" class="records-entry" data-action="records">查看拍照记录 ›</button>' +
       '<div class="roll-mask" id="roll-mask">' +
       '<div class="roll-panel">' +
       '<div class="roll-phase" id="roll-phase"></div>' +
@@ -1244,11 +1244,13 @@
 
   function renderFeedback(root) {
     var order = state.currentOrder;
+    var user = getUser();
     var images = [];
     var note = '';
     var busy = false;
-    var recipientName = state.recipientName || '建华';
     var lightbox = null;
+    var maxPhotos =
+      (window.PhotoStore && window.PhotoStore.MAX_PHOTOS_PER_POST) || 3;
 
     function paint() {
       var orderCard = order
@@ -1270,7 +1272,8 @@
             })
             .join('') +
           '</div>'
-        : '<div class="card"><div class="card-title">拍照记录</div></div>';
+        : '<div class="card"><div class="card-title">拍照记录</div>' +
+          '<div class="order-sub">发布后所有进站的人都能看见</div></div>';
 
       var photos = images
         .map(function (src, index) {
@@ -1292,18 +1295,19 @@
         '<div class="page">' +
         navBack('返回') +
         orderCard +
-        '<div class="card"><div class="card-title">上传照片</div><div class="photo-grid">' +
+        '<div class="card"><div class="card-title">上传照片（最多 ' +
+        maxPhotos +
+        ' 张）</div><div class="photo-grid">' +
         photos +
-        (images.length < 6
+        (images.length < maxPhotos
           ? '<button type="button" class="photo-add" data-action="add"><span class="plus">+</span>拍照/上传</button>'
           : '') +
         '</div></div>' +
         '<div class="card"><div class="card-title">说点什么</div>' +
-        '<textarea class="remark" id="fb-note" maxlength="200" placeholder="说点什么…">' +
+        '<textarea class="remark" id="fb-note" maxlength="200" placeholder="想写给大家看的话…">' +
         escapeHtml(note) +
         '</textarea></div>' +
-        '<button type="button" class="btn-primary" data-action="email">邮件发给建华</button>' +
-        '<button type="button" class="btn-ghost" data-action="save">仅保存记录</button>' +
+        '<button type="button" class="btn-primary" data-action="publish">发布到拍照记录</button>' +
         '<button type="button" class="btn-ghost" data-action="skip">返回</button>' +
         '</div>';
 
@@ -1324,54 +1328,6 @@
       closeLightbox();
     };
 
-    function buildFeedbackText() {
-      var lines = ['【拍照记录】'];
-      if (order) {
-        lines.push(
-          buildOrderText(
-            order,
-            state.recipientName || '',
-            state.recipientEmail || ''
-          )
-        );
-      } else {
-        lines.push('（未关联本次点单）');
-      }
-      lines.push(
-        '说点什么：' + (note || '（无）'),
-        '照片：' + images.length + ' 张',
-        '时间：' + nowText()
-      );
-      return lines.join('\n');
-    }
-
-    function createRecord(extra) {
-      var record = Object.assign(
-        {
-          id: 'fb_' + Date.now(),
-          createdAt: nowText(),
-          order: order
-            ? {
-                brandName: order.brandName,
-                productName: order.productName,
-                selections: order.selections || [],
-                remark: order.remark || ''
-              }
-            : {
-                brandName: '未关联订单',
-                productName: '',
-                selections: [],
-                remark: ''
-              },
-          note: (note || '').trim(),
-          images: images.slice()
-        },
-        extra || {}
-      );
-      addRecord(record);
-      return record;
-    }
-
     var fileInput = document.createElement('input');
     fileInput.type = 'file';
     fileInput.accept = 'image/*';
@@ -1384,7 +1340,7 @@
     fileInput.addEventListener('change', function () {
       var files = Array.prototype.slice.call(fileInput.files || []);
       fileInput.value = '';
-      var remain = 6 - images.length;
+      var remain = maxPhotos - images.length;
       files = files.slice(0, remain);
       if (!files.length) return;
       var readers = files.map(function (file) {
@@ -1401,7 +1357,7 @@
       });
       Promise.all(readers).then(function (urls) {
         urls.filter(Boolean).forEach(function (u) {
-          if (images.length < 6) images.push(u);
+          if (images.length < maxPhotos) images.push(u);
         });
         paint();
         root.appendChild(fileInput);
@@ -1438,131 +1394,56 @@
         document.body.appendChild(lightbox);
         return;
       }
-      if (action === 'email') {
+      if (action === 'publish') {
         if (busy) return;
         note = (root.querySelector('#fb-note') || {}).value || note;
-        if (!images.length && !(note || '').trim()) {
-          toast('请先拍照或说点什么');
+        if (!images.length) {
+          toast('请先拍照或上传照片');
+          return;
+        }
+        if (!window.PhotoStore) {
+          toast('相册服务未加载');
           return;
         }
         busy = true;
-        showLoading('发送中…');
-        var text = buildFeedbackText();
-        sendOrderEmail({
-          subject: order
-            ? '【Hello Miss Han】拍照记录 ' +
-              order.brandName +
-              ' · ' +
-              order.productName
-            : '【Hello Miss Han】拍照记录',
-          body: text,
-          images: images.slice(0, 3),
-          fields: {
-            动作: '确认点单',
-            品牌: (order && order.brandName) || '',
-            产品: (order && order.productName) || '拍照记录',
-            收件人: recipientName || '建华',
-            邮箱: DEFAULT_EMAIL
-          }
+        showLoading('发布中…');
+        window.PhotoStore.publishAlbumEntry({
+          name: (user && user.nickName) || '',
+          note: note,
+          images: images.slice(0, maxPhotos),
+          order: order
+            ? {
+                brandName: order.brandName,
+                productName: order.productName
+              }
+            : null
         })
-          .then(function (info) {
+          .then(function () {
             hideLoading();
-            toast(
-              info.photoUploaded
-                ? '已发送（含照片链接）'
-                : '发送成功',
-              1800
-            );
-            createRecord({
-              sentToContact: true,
-              emailSubject: info.subject
-            });
-            busy = false;
+            toast('已发布，大家都能看见啦');
+            setTimeout(function () {
+              navigate('#/records');
+            }, 700);
           })
           .catch(function (err) {
             hideLoading();
-            createRecord({ sentToContact: false });
+            busy = false;
             confirmModal({
-              title: '发送失败',
-              content: (err && err.message) || '发送失败',
+              title: '发布失败',
+              content: (err && err.message) || '发布失败',
               showCancel: false
             });
-            busy = false;
           });
-        return;
-      }
-      if (action === 'save') {
-        if (busy) return;
-        note = (root.querySelector('#fb-note') || {}).value || note;
-        if (!images.length && !(note || '').trim()) {
-          toast('请先拍照或说点什么');
-          return;
-        }
-        createRecord({ sentToContact: false });
-        toast('已保存记录');
-        setTimeout(function () {
-          navigate('#/records');
-        }, 600);
       }
     });
   }
 
   function renderRecords(root) {
-    function paint() {
-      var records = getRecords();
-      var body;
-      if (!records.length) {
-        body = '<div class="empty">暂无奖励记录</div>';
-      } else {
-        body = records
-          .map(function (item) {
-            var title =
-              escapeHtml((item.order && item.order.brandName) || '') +
-              (item.order && item.order.productName
-                ? ' · ' + escapeHtml(item.order.productName)
-                : '');
-            var photos = (item.images || [])
-              .map(function (img, i) {
-                return (
-                  '<img src="' +
-                  escapeHtml(img) +
-                  '" data-action="preview" data-id="' +
-                  escapeHtml(item.id) +
-                  '" data-index="' +
-                  i +
-                  '" alt="">'
-                );
-              })
-              .join('');
-            return (
-              '<div class="card">' +
-              '<div class="rec-head"><div class="rec-title">' +
-              title +
-              '</div><div class="rec-time">' +
-              escapeHtml(item.createdAt || '') +
-              '</div></div>' +
-              (item.note
-                ? '<div class="rec-note">' + escapeHtml(item.note) + '</div>'
-                : '') +
-              (item.sentToContact
-                ? '<span class="tag">已发给联系人</span>'
-                : '<span class="tag muted">仅本地保存</span>') +
-              (photos
-                ? '<div class="rec-photos">' + photos + '</div>'
-                : '') +
-              '<button type="button" class="rec-del" data-action="delete" data-id="' +
-              escapeHtml(item.id) +
-              '">删除</button></div>'
-            );
-          })
-          .join('');
-      }
-
-      root.innerHTML =
-        '<div class="page">' + navBack('首页') + body + '</div>';
-    }
-
+    var store = window.PhotoStore;
+    var album = store && store.readCache ? store.readCache() : [];
+    var thumbCache = {};
     var lightbox = null;
+
     function closeLightbox() {
       if (lightbox) {
         lightbox.remove();
@@ -1571,7 +1452,120 @@
     }
     state.pageCleanup = closeLightbox;
 
-    paint();
+    function renderList(list) {
+      if (!list || !list.length) {
+        return '<div class="board-empty">还没有拍照记录，来发第一张吧</div>';
+      }
+      return list
+        .map(function (item) {
+          var title =
+            item.order && (item.order.brandName || item.order.productName)
+              ? escapeHtml(item.order.brandName || '') +
+                (item.order.productName
+                  ? ' · ' + escapeHtml(item.order.productName)
+                  : '')
+              : '日常打卡';
+          var thumbs = (item.photoIds || [])
+            .map(function (pid) {
+              var src = thumbCache[pid] || '';
+              return (
+                '<button type="button" class="album-thumb" data-action="open-photo" data-id="' +
+                escapeHtml(pid) +
+                '">' +
+                (src
+                  ? '<img src="' + escapeHtml(src) + '" alt="">'
+                  : '<span class="album-thumb-loading">…</span>') +
+                '</button>'
+              );
+            })
+            .join('');
+          return (
+            '<article class="card album-card">' +
+            '<div class="rec-head"><div class="rec-title">' +
+            escapeHtml(item.name || '匿名') +
+            '</div><div class="rec-time">' +
+            escapeHtml(item.createdAt || '') +
+            '</div></div>' +
+            '<div class="album-order">' +
+            title +
+            '</div>' +
+            (item.note
+              ? '<div class="rec-note">' + escapeHtml(item.note) + '</div>'
+              : '') +
+            '<div class="rec-photos album-photos">' +
+            thumbs +
+            '</div></article>'
+          );
+        })
+        .join('');
+    }
+
+    function paint(list, statusText) {
+      root.innerHTML =
+        '<div class="page board-page">' +
+        glows() +
+        navBack('首页') +
+        '<section class="panel-hero">' +
+        '<p class="hero-kicker">Album</p>' +
+        '<h1 class="game-hero-title">拍照记录</h1>' +
+        '<p class="game-hero-sub">所有人都能看见 · 留下这一杯的瞬间</p>' +
+        '</section>' +
+        '<div class="board-toolbar">' +
+        '<span class="board-status">' +
+        escapeHtml(statusText || '') +
+        '</span>' +
+        '<button type="button" class="board-refresh" data-action="refresh">刷新</button>' +
+        '</div>' +
+        '<div class="board-list" id="album-list">' +
+        renderList(list) +
+        '</div>' +
+        '<button type="button" class="btn-primary" data-action="add" style="margin-top:14px">我也要发布</button>' +
+        '</div>';
+    }
+
+    function loadThumbs(list) {
+      if (!store || !list || !list.length) return;
+      var ids = [];
+      list.forEach(function (item) {
+        (item.photoIds || []).forEach(function (pid) {
+          if (pid && !thumbCache[pid] && ids.indexOf(pid) < 0) ids.push(pid);
+        });
+      });
+      ids.slice(0, 24).forEach(function (pid) {
+        store
+          .getPhoto(pid)
+          .then(function (dataUrl) {
+            thumbCache[pid] = dataUrl;
+            var nodes = root.querySelectorAll(
+              '[data-action="open-photo"][data-id="' + pid + '"]'
+            );
+            nodes.forEach(function (node) {
+              node.innerHTML =
+                '<img src="' + escapeHtml(dataUrl) + '" alt="">';
+            });
+          })
+          .catch(function () {});
+      });
+    }
+
+    function load() {
+      if (!store) {
+        paint([], '相册服务未加载');
+        return;
+      }
+      paint(album, '加载中…');
+      store
+        .fetchAlbum()
+        .then(function (list) {
+          album = list;
+          paint(list, '共 ' + list.length + ' 条');
+          loadThumbs(list);
+        })
+        .catch(function (err) {
+          paint(album, (err && err.message) || '加载失败');
+          loadThumbs(album);
+        });
+    }
 
     root.addEventListener('click', function (e) {
       var t = e.target.closest('[data-action]');
@@ -1581,34 +1575,32 @@
         navigate('#/home');
         return;
       }
-      if (action === 'delete') {
-        var id = t.getAttribute('data-id');
-        confirmModal({
-          title: '删除记录',
-          content: '确定删除这条奖励记录吗？'
-        }).then(function (ok) {
-          if (!ok) return;
-          removeRecord(id);
-          paint();
-        });
+      if (action === 'refresh') {
+        load();
         return;
       }
-      if (action === 'preview') {
-        var rid = t.getAttribute('data-id');
-        var idx = Number(t.getAttribute('data-index'));
-        var rec = getRecords().find(function (r) {
-          return r.id === rid;
-        });
-        if (!rec || !rec.images || !rec.images[idx]) return;
-        closeLightbox();
-        lightbox = document.createElement('div');
-        lightbox.className = 'lightbox';
-        lightbox.innerHTML =
-          '<img src="' + escapeHtml(rec.images[idx]) + '" alt="">';
-        lightbox.addEventListener('click', closeLightbox);
-        document.body.appendChild(lightbox);
+      if (action === 'add') {
+        navigate('#/feedback');
+        return;
+      }
+      if (action === 'open-photo') {
+        var pid = t.getAttribute('data-id');
+        if (!pid) return;
+        if (thumbCache[pid]) {
+          closeLightbox();
+          lightbox = document.createElement('div');
+          lightbox.className = 'lightbox';
+          lightbox.innerHTML =
+            '<img src="' + escapeHtml(thumbCache[pid]) + '" alt="">';
+          lightbox.addEventListener('click', closeLightbox);
+          document.body.appendChild(lightbox);
+          return;
+        }
+        navigate('#/photo?id=' + encodeURIComponent(pid));
       }
     });
+
+    load();
   }
 
   function renderBoard(root) {

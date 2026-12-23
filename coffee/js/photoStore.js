@@ -1,20 +1,42 @@
 /**
- * 反馈照片：压缩后存 MantleDB，邮件里放可打开的网页链接
+ * 公开拍照记录 — 照片 + 相册索引存 MantleDB，全站访客可见
  */
 (function (global) {
   'use strict';
 
   var NS = 'hello-miss-han-coffee';
-  var BASE = 'https://mantledb.sh/v2/' + NS + '/photos/';
-  // JSON 条目上限约 64KB，预留字段空间
+  var PHOTO_BASE = 'https://mantledb.sh/v2/' + NS + '/photos/';
+  var ALBUM_API = 'https://mantledb.sh/v2/' + NS + '/album';
+  var CACHE_KEY = 'coffee_photo_album_v1';
   var MAX_JSON = 62000;
+  var MAX_ALBUM = 60;
+  var MAX_PHOTOS_PER_POST = 3;
+  var MAX_NOTE = 200;
+  var MAX_NAME = 16;
 
   function viewerUrl(id) {
     var u = new URL(location.href);
     u.hash = '#/photo?id=' + encodeURIComponent(id);
-    // 去掉本地调试参数噪音
     u.searchParams.delete('_v');
     return u.toString();
+  }
+
+  function readCache() {
+    try {
+      var raw = localStorage.getItem(CACHE_KEY);
+      var data = raw ? JSON.parse(raw) : null;
+      if (data && Array.isArray(data.items)) return data.items;
+    } catch (e) {}
+    return [];
+  }
+
+  function writeCache(items) {
+    try {
+      localStorage.setItem(
+        CACHE_KEY,
+        JSON.stringify({ items: items || [], savedAt: Date.now() })
+      );
+    } catch (e) {}
   }
 
   function compressDataUrl(dataUrl, maxEdge, quality) {
@@ -75,7 +97,7 @@
     if (body.length > MAX_JSON) {
       return Promise.reject(new Error('照片过大，请换一张更小的图'));
     }
-    return fetch(BASE + encodeURIComponent(id), {
+    return fetch(PHOTO_BASE + encodeURIComponent(id), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -95,25 +117,23 @@
   }
 
   function getPhoto(id) {
-    return fetch(BASE + encodeURIComponent(id), {
+    return fetch(PHOTO_BASE + encodeURIComponent(id), {
       method: 'GET',
       headers: { Accept: 'application/json' },
       cache: 'no-store'
-    }).then(function (res) {
-      if (!res.ok) throw new Error('照片不存在或已失效');
-      return res.json();
-    }).then(function (data) {
-      if (!data || !data.b) throw new Error('照片数据损坏');
-      return 'data:' + (data.t || 'image/jpeg') + ';base64,' + data.b;
-    });
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error('照片不存在或已失效');
+        return res.json();
+      })
+      .then(function (data) {
+        if (!data || !data.b) throw new Error('照片数据损坏');
+        return 'data:' + (data.t || 'image/jpeg') + ';base64,' + data.b;
+      });
   }
 
-  /**
-   * @param {string[]} dataUrls
-   * @returns {Promise<{id:string,url:string}[]>}
-   */
   function uploadFeedbackImages(dataUrls) {
-    var list = (dataUrls || []).filter(Boolean).slice(0, 3);
+    var list = (dataUrls || []).filter(Boolean).slice(0, MAX_PHOTOS_PER_POST);
     if (!list.length) return Promise.resolve([]);
 
     var tasks = list.map(function (src, i) {
@@ -133,9 +153,160 @@
     return Promise.all(tasks);
   }
 
+  function normalizeAlbum(payload) {
+    var list = [];
+    if (payload && Array.isArray(payload.items)) list = payload.items;
+    else if (Array.isArray(payload)) list = payload;
+    return list
+      .filter(function (m) {
+        return m && Array.isArray(m.photoIds) && m.photoIds.length;
+      })
+      .map(function (m) {
+        return {
+          id: m.id || 'al_' + Date.now(),
+          name: String(m.name || '匿名').trim().slice(0, MAX_NAME) || '匿名',
+          note: String(m.note || '').trim().slice(0, MAX_NOTE),
+          photoIds: m.photoIds.slice(0, MAX_PHOTOS_PER_POST),
+          createdAt: m.createdAt || '',
+          order: m.order || null
+        };
+      })
+      .slice(0, MAX_ALBUM);
+  }
+
+  function fetchAlbum() {
+    return fetch(ALBUM_API, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store'
+    })
+      .then(function (res) {
+        if (res.status === 404) return { items: [] };
+        if (!res.ok) throw new Error('相册加载失败（' + res.status + '）');
+        return res.json();
+      })
+      .then(function (data) {
+        var items = normalizeAlbum(data);
+        writeCache(items);
+        return items;
+      })
+      .catch(function (err) {
+        var cached = readCache();
+        if (cached.length) return cached;
+        throw err;
+      });
+  }
+
+  function saveAlbum(items) {
+    var body = {
+      items: (items || []).slice(0, MAX_ALBUM),
+      updatedAt: Date.now()
+    };
+    return fetch(ALBUM_API, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.text().then(function (t) {
+          throw new Error(
+            (t && t.slice(0, 120)) || '相册保存失败（' + res.status + '）'
+          );
+        });
+      }
+      writeCache(body.items);
+      return body.items;
+    });
+  }
+
+  function nowText() {
+    var now = new Date();
+    var p = function (n) {
+      return n < 10 ? '0' + n : String(n);
+    };
+    return (
+      now.getFullYear() +
+      '-' +
+      p(now.getMonth() + 1) +
+      '-' +
+      p(now.getDate()) +
+      ' ' +
+      p(now.getHours()) +
+      ':' +
+      p(now.getMinutes())
+    );
+  }
+
+  /**
+   * 上传照片并写入公开相册
+   * @param {{ name?: string, note?: string, images: string[], order?: object|null }} input
+   */
+  function publishAlbumEntry(input) {
+    var name = String((input && input.name) || '')
+      .trim()
+      .slice(0, MAX_NAME);
+    var note = String((input && input.note) || '')
+      .trim()
+      .slice(0, MAX_NOTE);
+    var images = ((input && input.images) || []).filter(Boolean);
+    if (!images.length) {
+      return Promise.reject(new Error('请先拍照或上传照片'));
+    }
+
+    return uploadFeedbackImages(images).then(function (uploaded) {
+      if (!uploaded.length) throw new Error('照片上传失败');
+      var entry = {
+        id: 'al_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+        name: name || '匿名',
+        note: note,
+        photoIds: uploaded.map(function (u) {
+          return u.id;
+        }),
+        createdAt: nowText(),
+        order: input.order
+          ? {
+              brandName: input.order.brandName || '',
+              productName: input.order.productName || ''
+            }
+          : null
+      };
+
+      function attempt(retriesLeft) {
+        return fetchAlbum()
+          .then(function (items) {
+            var next = [entry].concat(items || []).slice(0, MAX_ALBUM);
+            return saveAlbum(next);
+          })
+          .catch(function (err) {
+            if (retriesLeft > 0) {
+              return new Promise(function (resolve) {
+                setTimeout(resolve, 280 + Math.random() * 400);
+              }).then(function () {
+                return attempt(retriesLeft - 1);
+              });
+            }
+            throw err;
+          });
+      }
+
+      return attempt(2).then(function (items) {
+        return { entry: entry, items: items, uploaded: uploaded };
+      });
+    });
+  }
+
   global.PhotoStore = {
     uploadFeedbackImages: uploadFeedbackImages,
     getPhoto: getPhoto,
-    viewerUrl: viewerUrl
+    viewerUrl: viewerUrl,
+    fetchAlbum: fetchAlbum,
+    publishAlbumEntry: publishAlbumEntry,
+    readCache: readCache,
+    MAX_NOTE: MAX_NOTE,
+    MAX_NAME: MAX_NAME,
+    MAX_PHOTOS_PER_POST: MAX_PHOTOS_PER_POST
   };
 })(window);
