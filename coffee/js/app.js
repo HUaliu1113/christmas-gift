@@ -718,7 +718,7 @@
       '</button>' +
       '<button type="button" class="feature-tile feature-tile--line" data-action="feedback">' +
       '<span class="feature-mark feature-mark--muted" aria-hidden="true">◎</span>' +
-      '<span class="feature-label">拍照奖励</span>' +
+      '<span class="feature-label">拍照记录</span>' +
       '<span class="feature-sub">留住瞬间</span>' +
       '</button>' +
       '<button type="button" class="feature-tile feature-tile--line" data-action="board">' +
@@ -1270,7 +1270,7 @@
             })
             .join('') +
           '</div>'
-        : '<div class="card"><div class="card-title">拍照奖励</div></div>';
+        : '<div class="card"><div class="card-title">拍照记录</div></div>';
 
       var photos = images
         .map(function (src, index) {
@@ -1325,7 +1325,7 @@
     };
 
     function buildFeedbackText() {
-      var lines = ['【拍照奖励】'];
+      var lines = ['【拍照记录】'];
       if (order) {
         lines.push(
           buildOrderText(
@@ -1450,17 +1450,17 @@
         var text = buildFeedbackText();
         sendOrderEmail({
           subject: order
-            ? '【Hello Miss Han】拍照奖励 ' +
+            ? '【Hello Miss Han】拍照记录 ' +
               order.brandName +
               ' · ' +
               order.productName
-            : '【Hello Miss Han】拍照奖励',
+            : '【Hello Miss Han】拍照记录',
           body: text,
           images: images.slice(0, 3),
           fields: {
             动作: '确认点单',
             品牌: (order && order.brandName) || '',
-            产品: (order && order.productName) || '拍照奖励',
+            产品: (order && order.productName) || '拍照记录',
             收件人: recipientName || '建华',
             邮箱: DEFAULT_EMAIL
           }
@@ -2058,7 +2058,7 @@
       glows() +
       '<div class="panel-hero">' +
       '<p class="hero-kicker">Photo</p>' +
-      '<h1 class="game-hero-title">拍照奖励</h1>' +
+      '<h1 class="game-hero-title">拍照记录</h1>' +
       '<p class="game-hero-sub" id="photo-status">加载中…</p>' +
       '</div>' +
       '<div class="photo-view-wrap" id="photo-view-wrap">' +
