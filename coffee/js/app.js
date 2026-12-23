@@ -8,6 +8,8 @@
   var ASSET_BASE = new URL('../wechat/', location.href).href;
   var USER_KEY = 'coffee_user_profile_v1';
   var RECORDS_KEY = 'coffee_feedback_records_v1';
+  var COUNTDOWN_KEY = 'coffee_countdowns_v1';
+  var DAILY_TASK_KEY = 'coffee_daily_task_v1';
   var DEFAULT_EMAIL = '1369538692@qq.com';
   var WEB3FORMS_KEYS = [
     '40780a5a-cfa2-47e1-b536-5c10e5c54546',
@@ -27,7 +29,9 @@
     recipientEmail: DEFAULT_EMAIL,
     menuReady: false,
     pageCleanup: null,
-    pageState: {}
+    pageState: {},
+    surpriseMode: false,
+    surpriseRevealed: false
   };
 
   /* ───────── helpers ───────── */
@@ -87,6 +91,119 @@
       ':' +
       pad(now.getMinutes())
     );
+  }
+
+  function todayKey() {
+    var now = new Date();
+    return (
+      now.getFullYear() +
+      '-' +
+      pad(now.getMonth() + 1) +
+      '-' +
+      pad(now.getDate())
+    );
+  }
+
+  function startOfDay(d) {
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+
+  function parseDateInput(str) {
+    if (!str || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+    var parts = str.split('-');
+    var d = new Date(
+      Number(parts[0]),
+      Number(parts[1]) - 1,
+      Number(parts[2])
+    );
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function daysBetween(fromDate, toDate) {
+    var a = startOfDay(fromDate).getTime();
+    var b = startOfDay(toDate).getTime();
+    return Math.round((b - a) / 86400000);
+  }
+
+  function nextAnniversary(dateStr) {
+    var base = parseDateInput(dateStr);
+    if (!base) return null;
+    var today = startOfDay(new Date());
+    var next = new Date(today.getFullYear(), base.getMonth(), base.getDate());
+    if (next < today) {
+      next = new Date(today.getFullYear() + 1, base.getMonth(), base.getDate());
+    }
+    return next;
+  }
+
+  function getCountdowns() {
+    var data = lsGet(COUNTDOWN_KEY, null) || {};
+    return {
+      meetAt: data.meetAt || '',
+      anniversaryAt: data.anniversaryAt || '',
+      meetLabel: data.meetLabel || '见面',
+      anniversaryLabel: data.anniversaryLabel || '纪念日'
+    };
+  }
+
+  function saveCountdowns(data) {
+    lsSet(COUNTDOWN_KEY, {
+      meetAt: (data && data.meetAt) || '',
+      anniversaryAt: (data && data.anniversaryAt) || '',
+      meetLabel: (data && data.meetLabel) || '见面',
+      anniversaryLabel: (data && data.anniversaryLabel) || '纪念日'
+    });
+  }
+
+  function formatCountdownItem(label, dateStr, yearly) {
+    if (!dateStr) {
+      return { label: label, text: '点此设置', empty: true };
+    }
+    var target = yearly
+      ? nextAnniversary(dateStr)
+      : parseDateInput(dateStr);
+    if (!target) {
+      return { label: label, text: '点此设置', empty: true };
+    }
+    var days = daysBetween(new Date(), target);
+    if (!yearly && days < 0) {
+      return { label: label, text: '已过去 ' + Math.abs(days) + ' 天', empty: false };
+    }
+    if (days === 0) {
+      return { label: label, text: '就是今天', empty: false, highlight: true };
+    }
+    return { label: label, text: '还有 ' + days + ' 天', empty: false };
+  }
+
+  function pickDailyTask(preferNew) {
+    var pool = Array.isArray(window.DAILY_TASKS) ? window.DAILY_TASKS : [];
+    if (!pool.length) return '今天对彼此温柔一点';
+    var saved = lsGet(DAILY_TASK_KEY, null) || {};
+    if (!preferNew && saved.date === todayKey() && saved.text) {
+      return saved.text;
+    }
+    var idx = Math.floor(Math.random() * pool.length);
+    if (preferNew && saved.text && pool.length > 1) {
+      var guard = 0;
+      while (pool[idx] === saved.text && guard < 8) {
+        idx = Math.floor(Math.random() * pool.length);
+        guard += 1;
+      }
+    }
+    var text = pool[idx];
+    lsSet(DAILY_TASK_KEY, { date: todayKey(), text: text, at: Date.now() });
+    return text;
+  }
+
+  function getDailyTask() {
+    var saved = lsGet(DAILY_TASK_KEY, null) || {};
+    if (saved.date === todayKey() && saved.text) return saved.text;
+    return pickDailyTask(false);
+  }
+
+  function mysteryLabel(index) {
+    var letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    return '神秘饮品 ' + letters[index % letters.length];
   }
 
   function sleep(ms) {
@@ -660,10 +777,63 @@
     });
   }
 
+  function openCountdownEditor() {
+    var cfg = getCountdowns();
+    return new Promise(function (resolve) {
+      var mask = document.createElement('div');
+      mask.className = 'modal-mask';
+      mask.innerHTML =
+        '<div class="modal-box countdown-edit">' +
+        '<div class="modal-title">设置倒数日</div>' +
+        '<div class="field"><div class="label">见面日期</div>' +
+        '<input type="date" id="cd-meet" value="' +
+        escapeHtml(cfg.meetAt) +
+        '"></div>' +
+        '<div class="field"><div class="label">纪念日</div>' +
+        '<input type="date" id="cd-anni" value="' +
+        escapeHtml(cfg.anniversaryAt) +
+        '"></div>' +
+        '<div class="modal-actions">' +
+        '<button type="button" class="cancel">取消</button>' +
+        '<button type="button" class="ok">保存</button></div></div>';
+      document.body.appendChild(mask);
+      function close(ok) {
+        if (ok) {
+          saveCountdowns({
+            meetAt: (mask.querySelector('#cd-meet') || {}).value || '',
+            anniversaryAt: (mask.querySelector('#cd-anni') || {}).value || '',
+            meetLabel: '见面',
+            anniversaryLabel: '纪念日'
+          });
+        }
+        mask.remove();
+        resolve(!!ok);
+      }
+      mask.querySelector('.ok').addEventListener('click', function () {
+        close(true);
+      });
+      mask.querySelector('.cancel').addEventListener('click', function () {
+        close(false);
+      });
+      mask.addEventListener('click', function (e) {
+        if (e.target === mask) close(false);
+      });
+    });
+  }
+
   function renderHome(root) {
     var user = getUser();
     var brandList = getBrands() || [];
     var avatar = (user && user.avatarUrl) || defaultAvatar();
+    var cd = getCountdowns();
+    var meetItem = formatCountdownItem(cd.meetLabel, cd.meetAt, false);
+    var anniItem = formatCountdownItem(
+      cd.anniversaryLabel,
+      cd.anniversaryAt,
+      true
+    );
+    var dailyTask = getDailyTask();
+    var surpriseOn = !!state.surpriseMode;
 
     var brandHtml = brandList
       .map(function (b) {
@@ -705,6 +875,22 @@
       '<p class="hero-kicker">Hello Miss Han</p>' +
       '<h1 class="hero-title">小韩今天想喝什么？</h1>' +
       '</div></div>' +
+      '<button type="button" class="countdown-strip" data-action="edit-countdown">' +
+      '<div class="countdown-item' +
+      (meetItem.highlight ? ' is-today' : '') +
+      '"><span class="countdown-label">' +
+      escapeHtml(meetItem.label) +
+      '</span><span class="countdown-value">' +
+      escapeHtml(meetItem.text) +
+      '</span></div>' +
+      '<div class="countdown-divider" aria-hidden="true"></div>' +
+      '<div class="countdown-item' +
+      (anniItem.highlight ? ' is-today' : '') +
+      '"><span class="countdown-label">' +
+      escapeHtml(anniItem.label) +
+      '</span><span class="countdown-value">' +
+      escapeHtml(anniItem.text) +
+      '</span></div></button>' +
       '<div class="feature-grid">' +
       '<button type="button" class="feature-tile feature-tile--accent" data-action="random" id="random-btn">' +
       '<span class="feature-mark" aria-hidden="true">✦</span>' +
@@ -716,6 +902,14 @@
       '<span class="feature-label">小游戏</span>' +
       '<span class="feature-sub">色子 · 猜拳 · 翻牌 · 更多</span>' +
       '</button>' +
+      '<button type="button" class="feature-tile feature-tile--line' +
+      (surpriseOn ? ' is-on' : '') +
+      '" data-action="surprise">' +
+      '<span class="feature-mark feature-mark--muted" aria-hidden="true">?</span>' +
+      '<span class="feature-label">替她选</span>' +
+      '<span class="feature-sub">' +
+      (surpriseOn ? '已开启 · 选完再揭晓' : '选项保密，揭晓惊喜') +
+      '</span></button>' +
       '<button type="button" class="feature-tile feature-tile--line" data-action="feedback">' +
       '<span class="feature-mark feature-mark--muted" aria-hidden="true">◎</span>' +
       '<span class="feature-label">拍照记录</span>' +
@@ -726,11 +920,25 @@
       '<span class="feature-label">留言墙</span>' +
       '<span class="feature-sub">大家都能看见</span>' +
       '</button>' +
-      '</div></section>' +
+      '<button type="button" class="feature-tile feature-tile--line" data-action="redraw-task">' +
+      '<span class="feature-mark feature-mark--muted" aria-hidden="true">+</span>' +
+      '<span class="feature-label">换个任务</span>' +
+      '<span class="feature-sub">重抽今日小任务</span>' +
+      '</button>' +
+      '</div>' +
+      '<div class="daily-task-card">' +
+      '<div class="daily-task-kicker">今日任务</div>' +
+      '<div class="daily-task-text">' +
+      escapeHtml(dailyTask) +
+      '</div></div></section>' +
       '<section class="section">' +
       '<div class="section-head">' +
       '<h2 class="section-title">精选品牌</h2>' +
-      '<p class="section-hint">点进品牌挑选主打产品</p>' +
+      '<p class="section-hint">' +
+      (surpriseOn
+        ? '替她选模式中 · 产品名会保密'
+        : '点进品牌挑选主打产品') +
+      '</p>' +
       '</div>' +
       (state.menuReady
         ? '<div class="brand-grid">' + brandHtml + '</div>'
@@ -829,6 +1037,7 @@
       }
       if (action === 'brand') {
         if (rolling) return;
+        if (state.surpriseMode) state.surpriseRevealed = false;
         navigate('#/products?brandId=' + encodeURIComponent(t.getAttribute('data-id')));
         return;
       }
@@ -852,7 +1061,35 @@
         navigate('#/orders');
         return;
       }
+      if (action === 'edit-countdown') {
+        openCountdownEditor().then(function (ok) {
+          if (ok) {
+            toast('已保存倒数日');
+            navigate('#/home');
+          }
+        });
+        return;
+      }
+      if (action === 'surprise') {
+        state.surpriseMode = !state.surpriseMode;
+        state.surpriseRevealed = false;
+        toast(
+          state.surpriseMode
+            ? '已开启替她选 · 选完再揭晓'
+            : '已关闭替她选'
+        );
+        navigate('#/home');
+        return;
+      }
+      if (action === 'redraw-task') {
+        var next = pickDailyTask(true);
+        var textEl = root.querySelector('.daily-task-text');
+        if (textEl) textEl.textContent = next;
+        toast('已换一张今日任务');
+        return;
+      }
       if (action === 'random') {
+        if (state.surpriseMode) state.surpriseRevealed = false;
         onRandomPick();
       }
     });
@@ -888,14 +1125,14 @@
           finalItem: finalBrand,
           ticks: 16,
           getLabel: function (b) {
-            return b.name;
+            return state.surpriseMode ? '神秘品牌' : b.name;
           },
           getLogo: function (b) {
-            return b.logo || '';
+            return state.surpriseMode ? '' : b.logo || '';
           }
         });
         await sleep(520);
-        phase.textContent = '选择咖啡';
+        phase.textContent = state.surpriseMode ? '神秘抽取中' : '选择咖啡';
         root.querySelector('#roll-stage').classList.remove('is-hit');
         root.querySelector('#roll-hint').hidden = true;
         await runRollPhase({
@@ -903,10 +1140,10 @@
           finalItem: finalProduct,
           ticks: 14,
           getLabel: function (p) {
-            return p.name;
+            return state.surpriseMode ? '神秘饮品' : p.name;
           },
           getLogo: function () {
-            return finalBrand.logo || '';
+            return state.surpriseMode ? '' : finalBrand.logo || '';
           }
         });
         await sleep(650);
@@ -938,11 +1175,14 @@
       }, 1000);
       return;
     }
+    var surprise = !!state.surpriseMode && !state.surpriseRevealed;
 
     var productsHtml = (brand.products || [])
-      .map(function (p) {
+      .map(function (p, idx) {
         return (
-          '<button type="button" class="product-item" data-action="product" data-id="' +
+          '<button type="button" class="product-item' +
+          (surprise ? ' is-mystery' : '') +
+          '" data-action="product" data-id="' +
           escapeHtml(p.id) +
           '">' +
           '<img class="product-icon" src="' +
@@ -950,15 +1190,18 @@
           '" alt="" loading="lazy">' +
           '<div class="product-body">' +
           '<div class="product-name">' +
-          escapeHtml(p.name) +
+          escapeHtml(surprise ? mysteryLabel(idx) : p.name) +
           '</div>' +
           '<div class="product-meta">' +
-          (p.tag
-            ? '<span class="product-tag">' + escapeHtml(p.tag) + '</span>'
-            : '') +
-          '<span class="product-desc">' +
-          escapeHtml(p.desc || '精选咖啡') +
-          '</span></div></div>' +
+          (surprise
+            ? '<span class="product-desc">内容保密 · 选完再揭晓</span>'
+            : (p.tag
+                ? '<span class="product-tag">' + escapeHtml(p.tag) + '</span>'
+                : '') +
+              '<span class="product-desc">' +
+              escapeHtml(p.desc || '精选咖啡') +
+              '</span>') +
+          '</div></div>' +
           '<div class="product-arrow" aria-hidden="true">›</div></button>'
         );
       })
@@ -967,6 +1210,9 @@
     root.innerHTML =
       '<div class="page products-page">' +
       navBack('首页') +
+      (surprise
+        ? '<div class="surprise-banner">替她选模式 · 产品名已隐藏</div>'
+        : '') +
       '<div class="brand-banner">' +
       '<img class="banner-logo" src="' +
       escapeHtml(assetUrl(brand.logo)) +
@@ -978,7 +1224,9 @@
       '</div><div class="banner-slogan">' +
       escapeHtml(brand.slogan || '') +
       '</div></div></div>' +
-      '<div class="product-section-title">主打产品</div>' +
+      '<div class="product-section-title">' +
+      (surprise ? '神秘菜单' : '主打产品') +
+      '</div>' +
       '<div class="product-list">' +
       productsHtml +
       '</div></div>';
@@ -1012,6 +1260,7 @@
     }
     var brand = result.brand;
     var product = result.product;
+    var surprise = !!state.surpriseMode && !state.surpriseRevealed;
     var optionGroups = buildOptionGroups(product.options);
     var selected = {};
     optionGroups.forEach(function (group) {
@@ -1030,26 +1279,30 @@
 
     function paint() {
       var groupsHtml = optionGroups
-        .map(function (g) {
+        .map(function (g, gi) {
           var choices = (g.choices || [])
-            .map(function (c) {
+            .map(function (c, ci) {
               var active = selected[g.key] === c.id ? ' active' : '';
+              var label = surprise
+                ? '选项 ' + String.fromCharCode(65 + ci)
+                : c.name;
               return (
                 '<button type="button" class="choice' +
                 active +
+                (surprise ? ' is-mystery' : '') +
                 '" data-action="choice" data-key="' +
                 escapeHtml(g.key) +
                 '" data-id="' +
                 escapeHtml(c.id) +
                 '">' +
-                escapeHtml(c.name) +
+                escapeHtml(label) +
                 '</button>'
               );
             })
             .join('');
           return (
             '<div class="option-block"><div class="option-label">' +
-            escapeHtml(g.label) +
+            escapeHtml(surprise ? '定制 ' + (gi + 1) : g.label) +
             (g.required ? '<span class="req">必选</span>' : '') +
             '</div><div class="choice-row">' +
             choices +
@@ -1061,9 +1314,14 @@
       root.innerHTML =
         '<div class="page">' +
         navBack('返回') +
+        (surprise
+          ? '<div class="surprise-banner">替她选模式 · 选项已加密显示</div>'
+          : '') +
         '<div class="customize-header">' +
         (product.image
-          ? '<img class="header-image" src="' +
+          ? '<img class="header-image' +
+            (surprise ? ' is-mystery' : '') +
+            '" src="' +
             escapeHtml(assetUrl(product.image)) +
             '" alt="">'
           : '') +
@@ -1073,20 +1331,28 @@
         escapeHtml(brand.name) +
         '</span>' +
         '<div class="product-name">' +
-        escapeHtml(product.name) +
+        escapeHtml(surprise ? '神秘饮品' : product.name) +
         '</div>' +
         '<div class="product-desc">' +
-        escapeHtml(product.desc || '') +
+        escapeHtml(
+          surprise ? '选好规格后去揭晓，再发给建华' : product.desc || ''
+        ) +
         '</div></div>' +
         groupsHtml +
         '<div class="option-block"><div class="option-label">备注</div>' +
-        '<textarea class="remark" id="remark" maxlength="80" placeholder="如：少冰多奶泡、加一份糖浆…">' +
+        '<textarea class="remark" id="remark" maxlength="80" placeholder="' +
+        (surprise
+          ? '可选：写给她的小提示…'
+          : '如：少冰多奶泡、加一份糖浆…') +
+        '">' +
         escapeHtml(remark) +
         '</textarea></div>' +
         '<div class="sticky-footer">' +
         '<button type="button" class="btn-primary" data-action="submit"' +
         (canSubmit() ? '' : ' disabled') +
-        '>选好了</button></div></div>';
+        '>' +
+        (surprise ? '选好了，去揭晓' : '选好了') +
+        '</button></div></div>';
 
       var ta = root.querySelector('#remark');
       if (ta) {
@@ -1139,8 +1405,10 @@
           price: product.price,
           selections: selections,
           remark: (remark || '').trim(),
-          createdAt: nowText()
+          createdAt: nowText(),
+          surprise: !!state.surpriseMode
         };
+        if (state.surpriseMode) state.surpriseRevealed = false;
         navigate('#/confirm');
       }
     });
@@ -1161,45 +1429,66 @@
     var recipientEmail = state.recipientEmail || DEFAULT_EMAIL;
     var orderText = buildOrderText(order, recipientName, recipientEmail);
     var sending = false;
+    var needReveal = !!(order.surprise || state.surpriseMode) && !state.surpriseRevealed;
 
-    var rows = (order.selections || [])
-      .map(function (s) {
-        return (
-          '<div class="row"><span class="label">' +
-          escapeHtml(s.label) +
-          '</span><span class="value">' +
-          escapeHtml(s.value) +
-          '</span></div>'
-        );
-      })
-      .join('');
+    function paint() {
+      needReveal =
+        !!(order.surprise || state.surpriseMode) && !state.surpriseRevealed;
+      var rows = (order.selections || [])
+        .map(function (s) {
+          return (
+            '<div class="row"><span class="label">' +
+            escapeHtml(needReveal ? '定制' : s.label) +
+            '</span><span class="value">' +
+            escapeHtml(needReveal ? '已选好' : s.value) +
+            '</span></div>'
+          );
+        })
+        .join('');
 
-    root.innerHTML =
-      '<div class="page">' +
-      navBack('返回') +
-      '<div class="card"><div class="card-title">订单详情</div>' +
-      '<div class="row"><span class="label">品牌</span><span class="value">' +
-      escapeHtml(order.brandName) +
-      '</span></div>' +
-      '<div class="row"><span class="label">产品</span><span class="value">' +
-      escapeHtml(order.productName) +
-      '</span></div><div class="divider"></div>' +
-      rows +
-      (order.remark
-        ? '<div class="row"><span class="label">备注</span><span class="value">' +
-          escapeHtml(order.remark) +
-          '</span></div>'
-        : '') +
-      '</div>' +
-      '<div class="card"><div class="preview-title">将发送到邮箱</div>' +
-      '<div class="email-line">' +
-      escapeHtml(recipientEmail) +
-      '</div>' +
-      '<pre class="preview-text">' +
-      escapeHtml(orderText) +
-      '</pre></div>' +
-      '<button type="button" class="btn-primary" data-action="send" id="confirm-send">确认发给建华</button>' +
-      '</div>';
+      root.innerHTML =
+        '<div class="page">' +
+        navBack('返回') +
+        (needReveal
+          ? '<div class="surprise-reveal">' +
+            '<div class="surprise-reveal-kicker">替她选</div>' +
+            '<div class="surprise-reveal-title">一份神秘咖啡已就绪</div>' +
+            '<div class="surprise-reveal-sub">面向她，点下面揭晓</div>' +
+            '<button type="button" class="btn-primary" data-action="reveal">揭晓给她看</button>' +
+            '</div>'
+          : '') +
+        '<div class="card' +
+        (needReveal ? ' is-blurred' : '') +
+        '"><div class="card-title">' +
+        (needReveal ? '订单详情（保密中）' : '订单详情') +
+        '</div>' +
+        '<div class="row"><span class="label">品牌</span><span class="value">' +
+        escapeHtml(needReveal ? '已选好' : order.brandName) +
+        '</span></div>' +
+        '<div class="row"><span class="label">产品</span><span class="value">' +
+        escapeHtml(needReveal ? '神秘饮品' : order.productName) +
+        '</span></div><div class="divider"></div>' +
+        rows +
+        (order.remark
+          ? '<div class="row"><span class="label">备注</span><span class="value">' +
+            escapeHtml(needReveal ? '有一份小备注' : order.remark) +
+            '</span></div>'
+          : '') +
+        '</div>' +
+        (needReveal
+          ? ''
+          : '<div class="card"><div class="preview-title">将发送到邮箱</div>' +
+            '<div class="email-line">' +
+            escapeHtml(recipientEmail) +
+            '</div>' +
+            '<pre class="preview-text">' +
+            escapeHtml(orderText) +
+            '</pre></div>' +
+            '<button type="button" class="btn-primary" data-action="send" id="confirm-send">确认发给建华</button>') +
+        '</div>';
+    }
+
+    paint();
 
     root.addEventListener('click', function (e) {
       var t = e.target.closest('[data-action]');
@@ -1208,18 +1497,35 @@
         backOr('#/home');
         return;
       }
+      if (t.getAttribute('data-action') === 'reveal') {
+        state.surpriseRevealed = true;
+        toast('揭晓！');
+        paint();
+        return;
+      }
       if (t.getAttribute('data-action') === 'send') {
         if (sending) return;
+        if (
+          (order.surprise || state.surpriseMode) &&
+          !state.surpriseRevealed
+        ) {
+          toast('请先揭晓再发送');
+          return;
+        }
         sending = true;
         var btn = root.querySelector('#confirm-send');
         if (btn) btn.disabled = true;
         showLoading('发送中…');
         sendOrderEmail({
           subject:
-            '【Hello Miss Han】' + order.brandName + ' · ' + order.productName,
+            '【Hello Miss Han】' +
+            (order.surprise ? '替她选 · ' : '') +
+            order.brandName +
+            ' · ' +
+            order.productName,
           body: orderText,
           fields: {
-            动作: '确认点单',
+            动作: order.surprise ? '替她选点单' : '确认点单',
             品牌: order.brandName || '',
             产品: order.productName || '',
             收件人: recipientName || '建华',
@@ -1232,13 +1538,13 @@
               return window.OrderStore.addOrder({
                 name: (user && user.nickName) || '',
                 order: order
-              }).catch(function () {
-                // 公开记录失败不阻断点单成功
-              });
+              }).catch(function () {});
             }
           })
           .then(function () {
             hideLoading();
+            state.surpriseMode = false;
+            state.surpriseRevealed = false;
             return showLoveQuoteModal();
           })
           .then(function () {
