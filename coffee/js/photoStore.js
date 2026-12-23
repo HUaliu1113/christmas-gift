@@ -1,13 +1,14 @@
 /**
- * 公开拍照记录 — 照片 + 相册索引存 MantleDB，全站访客可见
+ * 公开拍照记录 — 每条记录单独存 MantleDB，避免整本相册被覆盖/读空
+ * posts/{id} 存元数据；photos/{id} 存压缩图
  */
 (function (global) {
   'use strict';
 
   var NS = 'hello-miss-han-coffee';
-  var PHOTO_BASE = 'https://mantledb.sh/v2/' + NS + '/photos/';
-  var ALBUM_API = 'https://mantledb.sh/v2/' + NS + '/album';
-  var CACHE_KEY = 'coffee_photo_album_v1';
+  var API_ROOT = 'https://mantledb.sh/v2/' + NS + '/';
+  var LIST_API = 'https://mantledb.sh/v2/list/' + NS;
+  var CACHE_KEY = 'coffee_photo_album_v2';
   var MAX_JSON = 62000;
   var MAX_ALBUM = 60;
   var MAX_PHOTOS_PER_POST = 3;
@@ -37,6 +38,24 @@
         JSON.stringify({ items: items || [], savedAt: Date.now() })
       );
     } catch (e) {}
+  }
+
+  function nowText() {
+    var now = new Date();
+    var p = function (n) {
+      return n < 10 ? '0' + n : String(n);
+    };
+    return (
+      now.getFullYear() +
+      '-' +
+      p(now.getMonth() + 1) +
+      '-' +
+      p(now.getDate()) +
+      ' ' +
+      p(now.getHours()) +
+      ':' +
+      p(now.getMinutes())
+    );
   }
 
   function compressDataUrl(dataUrl, maxEdge, quality) {
@@ -85,19 +104,12 @@
     return { type: m[1], base64: m[2] };
   }
 
-  function putPhoto(id, dataUrl) {
-    var parsed = parseDataUrl(dataUrl);
-    if (!parsed) return Promise.reject(new Error('照片格式无效'));
-    var payload = {
-      t: parsed.type || 'image/jpeg',
-      b: parsed.base64,
-      at: Date.now()
-    };
+  function putJson(path, payload) {
     var body = JSON.stringify(payload);
     if (body.length > MAX_JSON) {
-      return Promise.reject(new Error('照片过大，请换一张更小的图'));
+      return Promise.reject(new Error('内容过大，请换更小的照片'));
     }
-    return fetch(PHOTO_BASE + encodeURIComponent(id), {
+    return fetch(API_ROOT + path, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -107,29 +119,58 @@
     }).then(function (res) {
       if (!res.ok) {
         return res.text().then(function (t) {
-          throw new Error(
-            (t && t.slice(0, 100)) || '照片上传失败（' + res.status + '）'
-          );
+          var msg = t || '';
+          try {
+            var j = JSON.parse(t);
+            msg = j.message || j.error || msg;
+          } catch (e) {}
+          throw new Error(msg || '保存失败（' + res.status + '）');
         });
       }
+      return payload;
+    });
+  }
+
+  function getJson(path) {
+    return fetch(API_ROOT + path, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store'
+    }).then(function (res) {
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error('读取失败（' + res.status + '）');
+      return res.json();
+    });
+  }
+
+  function deleteJson(path) {
+    return fetch(API_ROOT + path, {
+      method: 'DELETE',
+      headers: { Accept: 'application/json' }
+    }).then(function (res) {
+      if (!res.ok && res.status !== 404) {
+        throw new Error('删除失败（' + res.status + '）');
+      }
+    });
+  }
+
+  function putPhoto(id, dataUrl) {
+    var parsed = parseDataUrl(dataUrl);
+    if (!parsed) return Promise.reject(new Error('照片格式无效'));
+    return putJson('photos/' + encodeURIComponent(id), {
+      t: parsed.type || 'image/jpeg',
+      b: parsed.base64,
+      at: Date.now()
+    }).then(function () {
       return { id: id, url: viewerUrl(id) };
     });
   }
 
   function getPhoto(id) {
-    return fetch(PHOTO_BASE + encodeURIComponent(id), {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-      cache: 'no-store'
-    })
-      .then(function (res) {
-        if (!res.ok) throw new Error('照片不存在或已失效');
-        return res.json();
-      })
-      .then(function (data) {
-        if (!data || !data.b) throw new Error('照片数据损坏');
-        return 'data:' + (data.t || 'image/jpeg') + ';base64,' + data.b;
-      });
+    return getJson('photos/' + encodeURIComponent(id)).then(function (data) {
+      if (!data || !data.b) throw new Error('照片不存在或已失效');
+      return 'data:' + (data.t || 'image/jpeg') + ';base64,' + data.b;
+    });
   }
 
   function uploadFeedbackImages(dataUrls) {
@@ -137,7 +178,7 @@
     if (!list.length) return Promise.resolve([]);
 
     var tasks = list.map(function (src, i) {
-      return compressDataUrl(src, 960, 0.62).then(function (compressed) {
+      return compressDataUrl(src, 900, 0.58).then(function (compressed) {
         if (!compressed) throw new Error('第' + (i + 1) + '张照片处理失败');
         var id =
           'ph_' +
@@ -153,42 +194,81 @@
     return Promise.all(tasks);
   }
 
-  function normalizeAlbum(payload) {
-    var list = [];
-    if (payload && Array.isArray(payload.items)) list = payload.items;
-    else if (Array.isArray(payload)) list = payload;
-    return list
-      .filter(function (m) {
-        return m && Array.isArray(m.photoIds) && m.photoIds.length;
-      })
-      .map(function (m) {
-        return {
-          id: m.id || 'al_' + Date.now(),
-          name: String(m.name || '匿名').trim().slice(0, MAX_NAME) || '匿名',
-          note: String(m.note || '').trim().slice(0, MAX_NOTE),
-          photoIds: m.photoIds.slice(0, MAX_PHOTOS_PER_POST),
-          createdAt: m.createdAt || '',
-          order: m.order || null
-        };
-      })
-      .slice(0, MAX_ALBUM);
+  function normalizePost(m) {
+    if (!m || !Array.isArray(m.photoIds) || !m.photoIds.length) return null;
+    return {
+      id: m.id || '',
+      name: String(m.name || '匿名').trim().slice(0, MAX_NAME) || '匿名',
+      note: String(m.note || '').trim().slice(0, MAX_NOTE),
+      photoIds: m.photoIds.slice(0, MAX_PHOTOS_PER_POST),
+      createdAt: m.createdAt || '',
+      order: m.order || null
+    };
   }
 
+  function sortPosts(items) {
+    return (items || []).slice().sort(function (a, b) {
+      return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+    });
+  }
+
+  /** 兼容旧版整本 album；新版按 posts/* 列表 */
   function fetchAlbum() {
-    return fetch(ALBUM_API, {
+    return fetch(LIST_API, {
       method: 'GET',
       headers: { Accept: 'application/json' },
       cache: 'no-store'
     })
       .then(function (res) {
-        if (res.status === 404) return { items: [] };
-        if (!res.ok) throw new Error('相册加载失败（' + res.status + '）');
+        if (!res.ok) throw new Error('相册列表加载失败（' + res.status + '）');
         return res.json();
       })
       .then(function (data) {
-        var items = normalizeAlbum(data);
-        writeCache(items);
-        return items;
+        var entries = (data && data.entries) || [];
+        var postPaths = entries
+          .map(function (e) {
+            return e && e.path;
+          })
+          .filter(function (p) {
+            return p && p.indexOf('posts/') === 0;
+          })
+          .slice(0, MAX_ALBUM);
+
+        if (!postPaths.length) {
+          // 兼容旧 album 单文件
+          return getJson('album').then(function (legacy) {
+            var legacyItems = [];
+            if (legacy && Array.isArray(legacy.items)) {
+              legacyItems = legacy.items
+                .map(normalizePost)
+                .filter(Boolean);
+            }
+            if (legacyItems.length) {
+              writeCache(legacyItems);
+              return legacyItems;
+            }
+            var cached = readCache();
+            return cached;
+          });
+        }
+
+        return Promise.all(
+          postPaths.map(function (path) {
+            return getJson(path).catch(function () {
+              return null;
+            });
+          })
+        ).then(function (rows) {
+          var items = sortPosts(
+            rows.map(normalizePost).filter(Boolean)
+          ).slice(0, MAX_ALBUM);
+          if (items.length) writeCache(items);
+          else {
+            var cached = readCache();
+            if (cached.length) return cached;
+          }
+          return items;
+        });
       })
       .catch(function (err) {
         var cached = readCache();
@@ -197,53 +277,6 @@
       });
   }
 
-  function saveAlbum(items) {
-    var body = {
-      items: (items || []).slice(0, MAX_ALBUM),
-      updatedAt: Date.now()
-    };
-    return fetch(ALBUM_API, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json'
-      },
-      body: JSON.stringify(body)
-    }).then(function (res) {
-      if (!res.ok) {
-        return res.text().then(function (t) {
-          throw new Error(
-            (t && t.slice(0, 120)) || '相册保存失败（' + res.status + '）'
-          );
-        });
-      }
-      writeCache(body.items);
-      return body.items;
-    });
-  }
-
-  function nowText() {
-    var now = new Date();
-    var p = function (n) {
-      return n < 10 ? '0' + n : String(n);
-    };
-    return (
-      now.getFullYear() +
-      '-' +
-      p(now.getMonth() + 1) +
-      '-' +
-      p(now.getDate()) +
-      ' ' +
-      p(now.getHours()) +
-      ':' +
-      p(now.getMinutes())
-    );
-  }
-
-  /**
-   * 上传照片并写入公开相册
-   * @param {{ name?: string, note?: string, images: string[], order?: object|null }} input
-   */
   function publishAlbumEntry(input) {
     var name = String((input && input.name) || '')
       .trim()
@@ -274,55 +307,62 @@
           : null
       };
 
-      function attempt(retriesLeft) {
-        return fetchAlbum()
-          .then(function (items) {
-            var next = [entry].concat(items || []).slice(0, MAX_ALBUM);
-            return saveAlbum(next);
-          })
-          .catch(function (err) {
-            if (retriesLeft > 0) {
-              return new Promise(function (resolve) {
-                setTimeout(resolve, 280 + Math.random() * 400);
-              }).then(function () {
-                return attempt(retriesLeft - 1);
-              });
+      var path = 'posts/' + encodeURIComponent(entry.id);
+      return putJson(path, entry)
+        .then(function () {
+          // 读回校验，确认云端已落盘
+          return getJson(path).then(function (saved) {
+            if (!saved || !saved.id) {
+              throw new Error('发布未成功保存，请重试');
             }
-            throw err;
+            var cached = readCache();
+            var next = sortPosts(
+              [normalizePost(entry)].concat(cached).filter(Boolean)
+            ).slice(0, MAX_ALBUM);
+            // 去重
+            var seen = {};
+            next = next.filter(function (it) {
+              if (!it.id || seen[it.id]) return false;
+              seen[it.id] = true;
+              return true;
+            });
+            writeCache(next);
+            return { entry: entry, items: next, uploaded: uploaded };
           });
-      }
-
-      return attempt(2).then(function (items) {
-        return { entry: entry, items: items, uploaded: uploaded };
-      });
+        });
     });
   }
 
   function removeAlbumEntry(id) {
     if (!id) return Promise.reject(new Error('无效记录'));
-    function attempt(retriesLeft) {
-      return fetchAlbum()
-        .then(function (items) {
-          var next = (items || []).filter(function (m) {
-            return m && m.id !== id;
-          });
-          if (next.length === (items || []).length) {
-            throw new Error('记录不存在或已删除');
-          }
-          return saveAlbum(next);
-        })
-        .catch(function (err) {
-          if (retriesLeft > 0 && String(err.message || '').indexOf('不存在') < 0) {
-            return new Promise(function (resolve) {
-              setTimeout(resolve, 280 + Math.random() * 400);
-            }).then(function () {
-              return attempt(retriesLeft - 1);
-            });
-          }
-          throw err;
+    var path = 'posts/' + encodeURIComponent(id);
+    return getJson(path)
+      .then(function (post) {
+        var photoIds = (post && post.photoIds) || [];
+        return deleteJson(path).then(function () {
+          // 尽量清理图片，失败忽略
+          return Promise.all(
+            photoIds.map(function (pid) {
+              return deleteJson('photos/' + encodeURIComponent(pid)).catch(
+                function () {}
+              );
+            })
+          );
         });
-    }
-    return attempt(2);
+      })
+      .catch(function () {
+        // 旧版可能只在 album 聚合里，仍从缓存移除
+        return deleteJson(path).catch(function () {});
+      })
+      .then(function () {
+        var next = readCache().filter(function (m) {
+          return m && m.id !== id;
+        });
+        writeCache(next);
+        return fetchAlbum().catch(function () {
+          return next;
+        });
+      });
   }
 
   global.PhotoStore = {
