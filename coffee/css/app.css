@@ -257,11 +257,33 @@ a { color: inherit; text-decoration: none; }
   line-height: 1.25; letter-spacing: -.02em;
 }
 
-.countdown-edit .field { text-align: left; }
+.countdown-edit {
+  box-sizing: border-box;
+  max-width: min(320px, calc(100vw - 48px));
+  overflow: hidden;
+}
+.countdown-edit .field {
+  text-align: left;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 12px;
+}
+.countdown-edit .field .label { margin-bottom: 6px; }
 .countdown-edit input[type="date"] {
-  width: 100%; height: 44px; border-radius: 12px;
-  border: 1px solid var(--border); padding: 0 12px;
-  background: #fff; color: var(--text);
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  padding: 0 10px;
+  background: #fff;
+  color: var(--text);
+  box-sizing: border-box;
+  font-size: 14px;
+  -webkit-appearance: none;
+  appearance: none;
 }
 .feature-tile--countdown.is-today .feature-sub {
   color: #e8789a; font-weight: 700;
