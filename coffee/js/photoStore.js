@@ -46,11 +46,15 @@
   }
 
   function writeCache(items) {
+    var payload = JSON.stringify({
+      items: items || [],
+      savedAt: Date.now()
+    });
     try {
-      localStorage.setItem(
-        CACHE_KEY,
-        JSON.stringify({ items: items || [], savedAt: Date.now() })
-      );
+      localStorage.setItem(CACHE_KEY, payload);
+      // 清掉旧版，避免删除后被 v1/v2 又读回来
+      localStorage.removeItem('coffee_photo_album_v1');
+      localStorage.removeItem('coffee_photo_album_v2');
     } catch (e) {}
   }
 
@@ -305,28 +309,31 @@
       });
   }
 
-  /** 优先读 album 索引，再合并 posts/* 备份；空结果不覆盖本地已有缓存 */
+  /**
+   * 以 album 为唯一展示来源。
+   * posts/* 只在 album 不存在（404）时做一次迁移，避免删除后被备份“复活”。
+   * 云端读到空列表就清空本地，不再用旧缓存顶替。
+   */
   function fetchAlbum() {
     return getJson('album')
       .then(function (data) {
-        var fromAlbum = normalizeAlbum(data);
-        return fetchPostsFromList().then(function (fromPosts) {
-          var merged = dedupe(
-            sortPosts(fromAlbum.concat(fromPosts)).slice(0, MAX_ALBUM)
-          );
-          if (merged.length) {
-            writeCache(merged);
-            // 若 posts 有而 album 缺，回填索引，方便下次直接读
-            if (fromPosts.length && fromAlbum.length < merged.length) {
-              saveAlbum(merged).catch(function () {});
+        if (data === null) {
+          return fetchPostsFromList().then(function (fromPosts) {
+            var migrated = dedupe(
+              sortPosts(fromPosts || []).slice(0, MAX_ALBUM)
+            );
+            if (!migrated.length) {
+              writeCache([]);
+              return [];
             }
-            return merged;
-          }
-          var cached = readCache();
-          if (cached.length) return cached;
-          writeCache([]);
-          return [];
-        });
+            return saveAlbum(migrated).then(function (saved) {
+              return saved;
+            });
+          });
+        }
+        var fromAlbum = normalizeAlbum(data);
+        writeCache(fromAlbum);
+        return fromAlbum;
       })
       .catch(function (err) {
         var cached = readCache();
@@ -415,31 +422,49 @@
     if (!id) return Promise.reject(new Error('无效记录'));
 
     function attempt(retriesLeft) {
-      return fetchAlbum()
-        .then(function (items) {
-          var target = (items || []).filter(function (m) {
+      // 先删 posts 备份，避免随后 fetch/合并时把条目“复活”
+      return deleteJson('posts/' + encodeURIComponent(id))
+        .catch(function () {})
+        .then(function () {
+          return getJson('album');
+        })
+        .then(function (data) {
+          var items = normalizeAlbum(data);
+          var target = items.filter(function (m) {
             return m && m.id === id;
           })[0];
-          var next = (items || []).filter(function (m) {
+          var next = items.filter(function (m) {
             return m && m.id !== id;
           });
-          if (next.length === (items || []).length && !target) {
-            // 仍尝试删 posts 备份
-            return deleteJson('posts/' + encodeURIComponent(id))
-              .catch(function () {})
-              .then(function () {
-                throw new Error('记录不存在或已删除');
-              });
+          if (!target) {
+            writeCache(
+              readCache().filter(function (m) {
+                return m && m.id !== id;
+              })
+            );
+            throw new Error('记录不存在或已删除');
           }
-          var photoIds = (target && target.photoIds) || [];
-          return saveAlbum(next).then(function (saved) {
-            deleteJson('posts/' + encodeURIComponent(id)).catch(function () {});
-            photoIds.forEach(function (pid) {
-              deleteJson('photos/' + encodeURIComponent(pid)).catch(
-                function () {}
-              );
+          var photoIds = target.photoIds || [];
+          return saveAlbum(next).then(function () {
+            return getJson('album').then(function (remote) {
+              var remoteItems = normalizeAlbum(remote);
+              var stillThere = remoteItems.some(function (it) {
+                return it && it.id === id;
+              });
+              if (stillThere) {
+                throw new Error('删除未成功，请重试');
+              }
+              writeCache(remoteItems);
+              return Promise.all(
+                photoIds.map(function (pid) {
+                  return deleteJson(
+                    'photos/' + encodeURIComponent(pid)
+                  ).catch(function () {});
+                })
+              ).then(function () {
+                return remoteItems;
+              });
             });
-            return saved;
           });
         })
         .catch(function (err) {
