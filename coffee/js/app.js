@@ -429,7 +429,7 @@
   }
 
   function sendOrderEmail(options) {
-    var imageCount = (options.images || []).filter(Boolean).length;
+    var imagePaths = (options.images || []).filter(Boolean).slice(0, 3);
     var stamp = Date.now().toString().slice(-8);
     var when = new Date().toLocaleString('zh-CN', { hour12: false });
     var baseSubject = options.subject || '【Hello Miss Han】';
@@ -437,37 +437,63 @@
     var message = String(options.body || '');
     var fields = options.fields || {};
 
-    var finalMessage = message;
-    if (imageCount > 0) {
-      finalMessage =
-        message +
-        '\n\n（共 ' +
-        imageCount +
-        ' 张照片已保存在本地记录，邮件未附图片链接）';
-    }
+    var uploadP =
+      imagePaths.length && window.PhotoStore
+        ? window.PhotoStore.uploadFeedbackImages(imagePaths).catch(function (err) {
+            return {
+              __uploadError: (err && err.message) || '照片上传失败'
+            };
+          })
+        : Promise.resolve([]);
 
-    var body = Object.assign(
-      {
-        subject: textSubject,
-        from_name: FROM_NAME,
-        时间: when,
-        message: finalMessage
-      },
-      fields
-    );
-    if (imageCount > 0) {
-      body.照片数 = String(imageCount);
-    }
+    return uploadP.then(function (listOrErr) {
+      var uploadError =
+        listOrErr && listOrErr.__uploadError ? listOrErr.__uploadError : '';
+      var list = uploadError ? [] : listOrErr || [];
 
-    return submitFast(body).then(function (result) {
-      return {
-        result: result,
-        photoUploaded: 0,
-        photoLocal: imageCount,
-        subject: textSubject,
-        channels: result.channels || '',
-        submitId: result.submitId || ''
-      };
+      var finalMessage = message;
+      if (imagePaths.length) {
+        if (list.length) {
+          var lines = ['', '—— 照片链接（点击即可查看）——'];
+          list.forEach(function (item, idx) {
+            lines.push('照片' + (idx + 1) + '：' + item.url);
+          });
+          finalMessage = message + '\n' + lines.join('\n');
+        } else {
+          finalMessage =
+            message +
+            '\n\n（共 ' +
+            imagePaths.length +
+            ' 张照片未能生成链接' +
+            (uploadError ? '：' + uploadError : '') +
+            '，仍保存在网页本地记录）';
+        }
+      }
+
+      var body = Object.assign(
+        {
+          subject: textSubject,
+          from_name: FROM_NAME,
+          时间: when,
+          message: finalMessage
+        },
+        fields
+      );
+      if (imagePaths.length) {
+        body.照片数 = String(list.length || imagePaths.length);
+      }
+
+      return submitFast(body).then(function (result) {
+        return {
+          result: result,
+          photoUploaded: list.length,
+          photoLocal: imagePaths.length,
+          uploadError: uploadError,
+          subject: textSubject,
+          channels: result.channels || '',
+          submitId: result.submitId || ''
+        };
+      });
     });
   }
 
@@ -511,7 +537,7 @@
   }
 
   function requireAuth(route) {
-    if (route.path === '/login') return true;
+    if (route.path === '/login' || route.path === '/photo') return true;
     if (!isLoggedIn()) {
       navigate('#/login');
       return false;
@@ -1442,7 +1468,9 @@
           .then(function (info) {
             hideLoading();
             toast(
-              info.photoLocal ? '发送成功（含照片说明）' : '发送成功',
+              info.photoUploaded
+                ? '已发送（含照片链接）'
+                : '发送成功',
               1800
             );
             createRecord({
@@ -2023,6 +2051,54 @@
     });
   }
 
+  function renderPhoto(root, query) {
+    var id = (query && query.id) || '';
+    root.innerHTML =
+      '<div class="page photo-page">' +
+      glows() +
+      '<div class="panel-hero">' +
+      '<p class="hero-kicker">Photo</p>' +
+      '<h1 class="game-hero-title">拍照奖励</h1>' +
+      '<p class="game-hero-sub" id="photo-status">加载中…</p>' +
+      '</div>' +
+      '<div class="photo-view-wrap" id="photo-view-wrap">' +
+      '<div class="photo-view-loading">正在打开照片…</div>' +
+      '</div>' +
+      (isLoggedIn()
+        ? '<button type="button" class="btn-ghost" data-action="home">回首页</button>'
+        : '') +
+      '</div>';
+
+    root.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-action]');
+      if (!t) return;
+      if (t.getAttribute('data-action') === 'home') navigate('#/home');
+    });
+
+    var status = root.querySelector('#photo-status');
+    var wrap = root.querySelector('#photo-view-wrap');
+    if (!id || !window.PhotoStore) {
+      status.textContent = '链接无效';
+      wrap.innerHTML = '<div class="board-empty">未找到照片</div>';
+      return;
+    }
+    window.PhotoStore.getPhoto(id)
+      .then(function (dataUrl) {
+        status.textContent = '来自 Hello Miss Han';
+        wrap.innerHTML =
+          '<img class="photo-view-img" src="' +
+          escapeHtml(dataUrl) +
+          '" alt="反馈照片">';
+      })
+      .catch(function (err) {
+        status.textContent = '加载失败';
+        wrap.innerHTML =
+          '<div class="board-empty">' +
+          escapeHtml((err && err.message) || '照片无法打开') +
+          '</div>';
+      });
+  }
+
   function renderTruth(root) {
     var QUESTIONS = Array.isArray(window.TRUTH_QUESTIONS)
       ? window.TRUTH_QUESTIONS
@@ -2239,6 +2315,9 @@
         break;
       case '/truth':
         renderTruth(root);
+        break;
+      case '/photo':
+        renderPhoto(root, route.query);
         break;
       default:
         navigate(isLoggedIn() ? '#/home' : '#/login');
