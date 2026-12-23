@@ -2150,6 +2150,8 @@
     var QUESTIONS = Array.isArray(window.TRUTH_QUESTIONS)
       ? window.TRUTH_QUESTIONS
       : [];
+    var store = window.SlotStore;
+    var user = getUser();
     var itemH = ITEM_H;
     var reel = [];
     var baseRound = 2;
@@ -2159,6 +2161,9 @@
     var result = '';
     var selectedUid = -1;
     var spinTimers = [];
+    var history = store && store.readCache ? store.readCache() : [];
+    var historyStatus = '加载中…';
+    var saving = false;
 
     function clearSpinTimers() {
       spinTimers.forEach(clearTimeout);
@@ -2183,6 +2188,29 @@
       selectedUid = -1;
     }
 
+    function renderHistoryList(list) {
+      if (!list || !list.length) {
+        return '<div class="board-empty">还没有公开记录，摇一次就会出现在这里</div>';
+      }
+      return list
+        .map(function (item) {
+          return (
+            '<article class="board-item slot-history-item">' +
+            '<div class="board-item-head">' +
+            '<span class="board-item-name">' +
+            escapeHtml(item.name || '匿名') +
+            '</span>' +
+            '<span class="board-item-time">' +
+            escapeHtml(item.createdAt || '') +
+            '</span></div>' +
+            '<p class="board-item-text">' +
+            escapeHtml(item.text || '') +
+            '</p></article>'
+          );
+        })
+        .join('');
+    }
+
     function paint() {
       var items = reel
         .map(function (item) {
@@ -2202,12 +2230,12 @@
         .join('');
 
       root.innerHTML =
-        '<div class="page">' +
+        '<div class="page truth-page">' +
         navBack('小游戏') +
         '<div class="game-hero-title">真心话老虎机</div>' +
-        '<div class="game-hero-sub">滚动抽题 · 共 ' +
+        '<div class="game-hero-sub">滚动抽题 · 结果公开可见 · 共 ' +
         QUESTIONS.length +
-        ' 题 · 抽中前题目保密</div>' +
+        ' 题</div>' +
         '<div class="slot-frame"><div class="slot-window">' +
         '<div class="slot-highlight"></div>' +
         '<div class="slot-reel" id="slot-reel" style="transform:translateY(' +
@@ -2222,14 +2250,114 @@
           ? '<div class="result-card"><div class="result-label">抽中题目</div>' +
             '<div class="result-text">' +
             escapeHtml(result) +
-            '</div></div>'
+            '</div>' +
+            (saving
+              ? '<div class="slot-save-hint">正在同步公开记录…</div>'
+              : '') +
+            '</div>'
           : '') +
         '<div class="sticky-footer">' +
         '<button type="button" class="btn-primary" data-action="spin"' +
         (spinning || !QUESTIONS.length ? ' disabled' : '') +
         '>' +
         (spinning ? '抽取中…' : result ? '再抽一次' : '开始抽取') +
-        '</button></div></div>';
+        '</button></div>' +
+        '<section class="slot-history">' +
+        '<div class="slot-history-head">' +
+        '<h2 class="slot-history-title">公开抽题记录</h2>' +
+        '<p class="slot-history-sub">所有人都能看见</p></div>' +
+        '<div class="board-toolbar">' +
+        '<span class="board-status">' +
+        escapeHtml(historyStatus) +
+        '</span>' +
+        '<div class="slot-history-actions">' +
+        '<button type="button" class="board-refresh" data-action="refresh">刷新</button>' +
+        '<button type="button" class="board-refresh slot-clear-btn" data-action="clear"' +
+        (!history.length ? ' disabled' : '') +
+        '>一键清空</button></div></div>' +
+        '<div class="board-list" id="slot-history-list">' +
+        renderHistoryList(history) +
+        '</div></section></div>';
+    }
+
+    function patchHistoryDom() {
+      var statusEl = root.querySelector('.slot-history .board-status');
+      var listEl = root.querySelector('#slot-history-list');
+      var clearBtn = root.querySelector('[data-action="clear"]');
+      if (statusEl) statusEl.textContent = historyStatus;
+      if (listEl) listEl.innerHTML = renderHistoryList(history);
+      if (clearBtn) clearBtn.disabled = !history.length;
+      var hint = root.querySelector('.slot-save-hint');
+      if (saving && result) {
+        if (!hint) {
+          var card = root.querySelector('.result-card');
+          if (card) {
+            hint = document.createElement('div');
+            hint.className = 'slot-save-hint';
+            hint.textContent = '正在同步公开记录…';
+            card.appendChild(hint);
+          }
+        }
+      } else if (hint) {
+        hint.remove();
+      }
+    }
+
+    function paintOrPatch() {
+      if (spinning) patchHistoryDom();
+      else paint();
+    }
+
+    function loadHistory() {
+      if (!store) {
+        historyStatus = '记录服务未加载';
+        paintOrPatch();
+        return;
+      }
+      historyStatus = '加载中…';
+      paintOrPatch();
+      store
+        .fetchHistory()
+        .then(function (list) {
+          history = list || [];
+          historyStatus = '共 ' + history.length + ' 条';
+          paintOrPatch();
+        })
+        .catch(function (err) {
+          historyStatus = (err && err.message) || '加载失败';
+          paintOrPatch();
+        });
+    }
+
+    function publishResult(text) {
+      if (!store || !text) return;
+      saving = true;
+      paintOrPatch();
+      store
+        .addResult({
+          name: (user && user.nickName) || '',
+          text: text
+        })
+        .then(function (res) {
+          saving = false;
+          history = (res && res.items) || history;
+          historyStatus = '共 ' + history.length + ' 条';
+          toast('已同步到公开记录');
+          paintOrPatch();
+        })
+        .catch(function (err) {
+          saving = false;
+          paintOrPatch();
+          toast((err && err.message) || '同步失败');
+        });
+    }
+
+    function finishSpin(targetQ, nextUid) {
+      spinning = false;
+      result = QUESTIONS[targetQ];
+      selectedUid = nextUid;
+      paint();
+      publishResult(result);
     }
 
     function onSpin() {
@@ -2267,16 +2395,13 @@
             baseRound = 2;
             var resetIndex = baseRound * total + targetQ;
             offsetY = -(resetIndex * itemH - itemH);
-            selectedUid = reel[resetIndex] ? reel[resetIndex].uid : nextUid;
             transition = 'none';
-            spinning = false;
-            result = QUESTIONS[targetQ];
-            paint();
+            finishSpin(
+              targetQ,
+              reel[resetIndex] ? reel[resetIndex].uid : nextUid
+            );
           } else {
-            spinning = false;
-            result = QUESTIONS[targetQ];
-            selectedUid = nextUid;
-            paint();
+            finishSpin(targetQ, nextUid);
           }
         }, 3700)
       );
@@ -2295,16 +2420,47 @@
 
     buildReel();
     paint();
+    loadHistory();
 
     root.addEventListener('click', function (e) {
       var t = e.target.closest('[data-action]');
       if (!t) return;
-      if (t.getAttribute('data-action') === 'back') {
+      var action = t.getAttribute('data-action');
+      if (action === 'back') {
         navigate('#/games');
         return;
       }
-      if (t.getAttribute('data-action') === 'spin') {
+      if (action === 'spin') {
         onSpin();
+        return;
+      }
+      if (action === 'refresh') {
+        loadHistory();
+        return;
+      }
+      if (action === 'clear') {
+        if (!store || !history.length) return;
+        confirmModal({
+          title: '一键清空',
+          content: '确定清空全部公开抽题记录吗？所有人都将看不到这些结果。',
+          confirmText: '清空'
+        }).then(function (ok) {
+          if (!ok) return;
+          showLoading('清空中…');
+          store
+            .clearAll()
+            .then(function () {
+              hideLoading();
+              history = [];
+              historyStatus = '共 0 条';
+              toast('已清空');
+              paint();
+            })
+            .catch(function (err) {
+              hideLoading();
+              toast((err && err.message) || '清空失败');
+            });
+        });
       }
     });
   }
