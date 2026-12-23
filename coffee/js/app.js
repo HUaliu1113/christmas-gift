@@ -714,7 +714,7 @@
       '<button type="button" class="feature-tile feature-tile--soft" data-action="games">' +
       '<span class="feature-mark" aria-hidden="true">◈</span>' +
       '<span class="feature-label">小游戏</span>' +
-      '<span class="feature-sub">色子 · 转盘 · 翻牌 · 更多</span>' +
+      '<span class="feature-sub">色子 · 猜拳 · 翻牌 · 更多</span>' +
       '</button>' +
       '<button type="button" class="feature-tile feature-tile--line" data-action="feedback">' +
       '<span class="feature-mark feature-mark--muted" aria-hidden="true">◎</span>' +
@@ -1965,29 +1965,22 @@
       },
       {
         action: 'mini',
-        type: 'spin',
-        mark: '05',
-        label: '甜蜜转盘',
-        sub: '转到什么就做什么'
-      },
-      {
-        action: 'mini',
         type: 'reaction',
-        mark: '06',
+        mark: '05',
         label: '手速挑战',
         sub: '粉色亮起立刻点，测反应'
       },
       {
         action: 'mini',
         type: 'guess',
-        mark: '07',
+        mark: '06',
         label: '猜数字',
         sub: '1～50，高了低了慢慢逼近'
       },
       {
         action: 'mini',
         type: 'memory',
-        mark: '08',
+        mark: '07',
         label: '甜蜜翻牌',
         sub: '找出相同的一对饮品'
       }
@@ -2315,7 +2308,7 @@
 
   function renderMini(root, query) {
     var type = (query && query.type) || 'pay';
-    var allowed = { pay: 1, spin: 1, reaction: 1, guess: 1, memory: 1 };
+    var allowed = { pay: 1, reaction: 1, guess: 1, memory: 1 };
     if (!allowed[type]) type = 'pay';
     var timers = [];
     function clearTimers() {
@@ -2326,14 +2319,12 @@
 
     var titles = {
       pay: '今天谁请客',
-      spin: '甜蜜转盘',
       reaction: '手速挑战',
       guess: '猜数字',
       memory: '甜蜜翻牌'
     };
     var subs = {
       pay: '抛一下，今天谁买单',
-      spin: '转到什么就做什么',
       reaction: '粉色亮起立刻点下去',
       guess: '系统想一个数，你来猜',
       memory: '翻开两张，找出相同的一对'
@@ -2392,102 +2383,6 @@
               flipping = false;
               paintPay();
             }, 1200)
-          );
-        }
-      });
-      return;
-    }
-
-    if (type === 'spin') {
-      var prizes = [
-        '请对方喝一杯',
-        '拥抱十秒',
-        '说一句情话',
-        '再转一次',
-        '今天你说了算',
-        '拍一张合照',
-        '分享一件小事',
-        '免做家务一次'
-      ];
-      var spinning = false;
-      var angle = 0;
-      var prize = '';
-      var seg = 360 / prizes.length;
-      function paintSpin() {
-        var labels = prizes
-          .map(function (p, i) {
-            var a = i * seg + seg / 2;
-            return (
-              '<div class="wheel-label" style="transform:rotate(' +
-              a +
-              'deg) translateY(-78px) rotate(' +
-              -a +
-              'deg)">' +
-              escapeHtml(p) +
-              '</div>'
-            );
-          })
-          .join('');
-        root.innerHTML =
-          '<div class="page mini-page">' +
-          navBack('小游戏') +
-          '<div class="game-hero-title">' +
-          titles.spin +
-          '</div>' +
-          '<div class="game-hero-sub">' +
-          subs.spin +
-          '</div>' +
-          '<div class="wheel-wrap">' +
-          '<div class="wheel-pointer"></div>' +
-          '<div class="wheel" id="mini-wheel" style="transform:rotate(' +
-          angle +
-          'deg)">' +
-          labels +
-          '</div></div>' +
-          (prize
-            ? '<div class="game-result">' + escapeHtml(prize) + '</div>'
-            : '<div class="mini-hint">指针停在哪一格，就去做那件事</div>') +
-          '<div class="sticky-footer">' +
-          '<button type="button" class="btn-primary" data-action="spin"' +
-          (spinning ? ' disabled' : '') +
-          '>' +
-          (spinning ? '旋转中…' : prize ? '再转一次' : '转动转盘') +
-          '</button></div></div>';
-      }
-      paintSpin();
-      root.addEventListener('click', function (e) {
-        var t = e.target.closest('[data-action]');
-        if (!t) return;
-        if (t.getAttribute('data-action') === 'back') {
-          navigate('#/games');
-          return;
-        }
-        if (t.getAttribute('data-action') === 'spin') {
-          if (spinning) return;
-          spinning = true;
-          prize = '';
-          paintSpin();
-          var idx = Math.floor(Math.random() * prizes.length);
-          var extra = 4 + Math.floor(Math.random() * 3);
-          var target =
-            angle +
-            extra * 360 +
-            (360 - (idx * seg + seg / 2)) -
-            (angle % 360);
-          angle = target;
-          var wheel = root.querySelector('#mini-wheel');
-          if (wheel) {
-            wheel.style.transition =
-              'transform 3.4s cubic-bezier(0.12, 0.75, 0.12, 1)';
-            wheel.style.transform = 'rotate(' + angle + 'deg)';
-          }
-          clearTimers();
-          timers.push(
-            setTimeout(function () {
-              spinning = false;
-              prize = prizes[idx];
-              paintSpin();
-            }, 3500)
           );
         }
       });
